@@ -195,16 +195,16 @@ G.ext = (function () {
           const srows = scrolls.map((x) => {
             const rc = G.D.recipes.find((r) => r.unlock === x.flag);
             const locked = rank < x.minRank;
-            const ok = !locked && st.gold >= x.price;
+            const xp = G.hearts.peddlerPrice(x.price); const ok = !locked && st.gold >= xp;
             return `<div class="up"><div><b>📜 제작법: ${esc(rc.name || G.D.items[rc.out].name)}</b><p>${esc(rc.desc || G.D.items[rc.out].desc)}</p><div class="needs-s">${Object.entries(rc.need).map(([k, n]) => `<span class="need-s">${G.ui.icon(k)}×${n}</span>`).join('')}</div></div>
-              <button class="btn ${ok ? 'primary' : ''}" data-scroll="${x.flag}" ${ok ? '' : 'disabled'}>${locked ? `「${G.D.ranks[x.minRank].name}」부터` : x.price + 'G'}</button></div>`;
+              <button class="btn ${ok ? 'primary' : ''}" data-scroll="${x.flag}" ${ok ? '' : 'disabled'}>${locked ? `「${G.D.ranks[x.minRank].name}」부터` : xp + 'G'}</button></div>`;
           }).join('');
           const goods = G.D.peddler.goods.filter((g) => (!g.req || st.flags[g.req]) && (!g.minRank || rank >= g.minRank));
           const grows = goods.map((g) => {
             const left = 3 - (ps.bought[g.id] || 0);
-            const ok = left > 0 && st.gold >= g.price;
+            const gp = G.hearts.peddlerPrice(g.price); const ok = left > 0 && st.gold >= gp;
             return `<div class="up"><div><b>${G.ui.icon(g.id)} ${esc(G.D.items[g.id].name)} ×${g.n}</b><p>${esc(G.D.items[g.id].desc)}</p><p class="small">오늘 남은 수량: ${left}</p></div>
-              <button class="btn ${ok ? 'primary' : ''}" data-good="${g.id}" ${ok ? '' : 'disabled'}>${left > 0 ? g.price + 'G' : '품절'}</button></div>`;
+              <button class="btn ${ok ? 'primary' : ''}" data-good="${g.id}" ${ok ? '' : 'disabled'}>${left > 0 ? gp + 'G' : '품절'}</button></div>`;
           }).join('');
           body = `<p class="small">소지금 <b class="gold">${st.gold.toLocaleString()} G</b> · 제작법은 한 번 사면 영원히 쓸 수 있다.</p><div class="ups">${srows || '<div class="empty">지금 살 수 있는 제작법이 없다. 새 지역을 열거나 등급을 올리면 늘어난다.</div>'}${grows}</div>`;
         } else {
@@ -222,7 +222,8 @@ G.ext = (function () {
         p.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; G.audio.sfx('ui'); render(); }));
         p.querySelectorAll('[data-scroll]').forEach((b) => (b.onclick = () => {
           const x = G.D.peddler.scrolls.find((y) => y.flag === b.dataset.scroll);
-          st.gold -= x.price; st.flags[x.flag] = true;
+          if (!x || st.flags[x.flag] || st.gold < G.hearts.peddlerPrice(x.price)) return;
+          st.gold -= G.hearts.peddlerPrice(x.price); st.flags[x.flag] = true;
           const rc = G.D.recipes.find((r) => r.unlock === x.flag);
           G.audio.sfx('levelup'); G.ui.toast(`새 제작법: ${rc.name || G.D.items[rc.out].name}`, 'good');
           G.story.addAff('toto', 1);
@@ -230,7 +231,8 @@ G.ext = (function () {
         }));
         p.querySelectorAll('[data-good]').forEach((b) => (b.onclick = () => {
           const g = G.D.peddler.goods.find((y) => y.id === b.dataset.good);
-          st.gold -= g.price; ps.bought[g.id] = (ps.bought[g.id] || 0) + 1;
+          if (!g || st.gold < G.hearts.peddlerPrice(g.price)) return;
+          st.gold -= G.hearts.peddlerPrice(g.price); ps.bought[g.id] = (ps.bought[g.id] || 0) + 1;
           G.inv.add(g.id, g.n, 1, true);
           render();
         }));

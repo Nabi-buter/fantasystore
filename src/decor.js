@@ -24,6 +24,7 @@ G.decor = (function () {
     { id: 'reedscreen', name: '갈대 칸막이', style: 'both', amb: 3, slot: 'floor', need: { reed: 4, willow: 2 }, gold: 40, unlock: 'marsh_open', desc: '늪의 갈대로 엮은 칸막이. 바람 소리가 난다.' },
     { id: 'aquarium', name: '늪 물고기 수조', style: 'both', amb: 5, slot: 'floor', need: { minnow: 2, crab: 1, crystal: 1 }, gold: 120, unlock: 'marsh_open', desc: '붕어와 진흙게가 사는 작은 늪. 아이들도 마족도 넋을 놓고 본다.', light: '#70c8ff' },
     { id: 'mira_art', name: '미라 할머니의 초상', style: 'both', amb: 6, slot: 'wall', need: { oldwood: 2, gold: 1 }, gold: 200, unlock: 'letters_done', desc: '낮과 밤 모두의 단골이었던 선대 주인. 손님들이 인사를 건넨다.' },
+    { id: 'nyx_art', name: '닉스의 해바라기 그림', style: 'both', amb: 5, slot: 'wall', need: {}, gold: 0, gift: true, desc: '서툴지만 따뜻한 그림. 해바라기 옆에서 뱀파이어와 상점 주인이 손을 잡고 있다.' },
     { id: 'twilamp', name: '황혼 등롱 기둥', style: 'both', amb: 8, slot: 'floor', need: { wisp_ember: 2, iron: 2, star_shard: 1 }, gold: 250, unlock: 'raid_done', desc: '해와 달이 함께 새겨진 등롱. 황혼상점의 상징.', light: '#ffc890' },
   ];
   const byId = {};
@@ -79,6 +80,8 @@ G.decor = (function () {
         P('#5a2a78', 2, 21, 4, 3); P('#5a2a78', 10, 21, 4, 3); P('#d8d8e8', 4, 8, 2, 5); P('#d8d8e8', 10, 8, 2, 5); P('#d8d8e8', 5, 12, 6, 3); P('#c040e0', 7, 13, 2, 1); break;
       case 'hero_art': start(20, 22); P('#c89a40', 1, 1, 18, 20); P('#f0c840', 1, 1, 18, 1); P('#7ab0e0', 3, 3, 14, 16);
         P('#4a8a40', 3, 15, 14, 4); P('#e8c0a0', 8, 6, 4, 4); P('#6a4428', 8, 5, 4, 2); P('#4a6ac8', 7, 10, 6, 6); P('#d8e0ec', 13, 5, 1, 9); break;
+      case 'nyx_art': start(20, 22); P('#6e4428', 1, 1, 18, 20); P('#9a6a42', 1, 1, 18, 1); P('#f4f0e6', 3, 3, 14, 16);
+        P('#4a9a40', 6, 10, 1, 8); P('#f0c840', 4, 5, 5, 5); P('#8a5a20', 5, 6, 3, 3); P('#3a2a4a', 11, 11, 3, 4); P('#e8e0f0', 11, 9, 3, 2); P('#c84a4a', 12, 10, 1, 1); P('#4a7a3a', 14, 12, 3, 4); P('#e8c0a0', 14, 10, 3, 2); P('#e8c0a0', 13, 13, 2, 1); break;
       case 'mira_art': start(20, 22); P('#8a5a36', 1, 1, 18, 20); P('#c08a5a', 1, 1, 18, 1); P('#3a2a4a', 3, 3, 14, 16);
         P('#f0c840', 3, 3, 7, 16); P('#e8c0a0', 7, 6, 6, 5); P('#d8d8e0', 6, 4, 8, 3); P('#d8d8e0', 6, 6, 2, 4); P('#8a3a5a', 6, 11, 8, 8); P('#2a2430', 8, 8, 1, 1); P('#2a2430', 11, 8, 1, 1); break;
       default: start(12, 12); P('#ff00ff', 1, 1, 10, 10);
@@ -390,13 +393,13 @@ G.decor = (function () {
   function renderTab(p, tabs, setTab) {
     const S = G.state, d = st();
     const icon = (k) => G.ui.icon(k);
-    const rows = PIECES.filter(unlocked).map((pc) => {
+    const rows = PIECES.filter((x) => unlocked(x) && !x.gift).map((pc) => {
       const ok = G.inv.has(pc.need) && S.gold >= pc.gold;
       const needs = Object.entries(pc.need).map(([k, n]) => `<span class="need-s ${G.inv.count(k) >= n ? 'ok' : 'no'}">${icon(k)}${G.inv.count(k)}/${n}</span>`).join('');
       return `<div class="up"><img class="dthumb" src="${thumb(pc.id)}"><div><b>${U.esc(pc.name)}</b> <em class="dstyle ${pc.style}">${STYLE[pc.style]} · 분위기 ${pc.amb}${pc.slot === 'wall' ? ' · 벽걸이' : ''}</em><p>${U.esc(pc.desc)}</p><div class="needs-s">${needs}<span class="need-s ${S.gold >= pc.gold ? 'ok' : 'no'}">${pc.gold}G</span>${d.owned[pc.id] ? `<span class="need-s ok">보유 ${d.owned[pc.id]}</span>` : ''}</div></div>
         <button class="btn ${ok ? 'primary' : ''}" data-dc="${pc.id}" ${ok ? '' : 'disabled'}>만들기</button></div>`;
     }).join('');
-    const locked = PIECES.filter((x) => !unlocked(x)).length;
+    const locked = PIECES.filter((x) => !unlocked(x) && !x.gift).length;
     const sd = stars('day'), sn = stars('night');
     G.ui.refreshPanel(p, `${tabs}<div class="decorhead"><div>가게 분위기 <span class="amb day">☀ 낮 ${starStr(sd)}</span> <span class="amb night">☾ 밤 ${starStr(sn)}</span></div>
       <p>분위기 ★마다 그 시간 손님의 지갑이 2.5% 너그러워지고, 손님이 5% 늘고, 더 오래 기다린다. 낮 취향 가구는 마족 손님을, 밤 취향 가구는 사람 손님을 조금 불편하게 한다.</p>

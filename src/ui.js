@@ -598,6 +598,7 @@ G.ui = (function () {
     }
     let first = true;
     for (;;) {
+      if (await G.hearts.check(id)) { first = false; continue; }
       const tier = G.story.aff(id) >= 8 ? 2 : G.story.aff(id) >= 4 ? 1 : 0;
       const greet = first ? n.talk[tier][Math.floor(Math.random() * n.talk[tier].length)] : '또 할 이야기가 있어?';
       first = false;

@@ -191,32 +191,37 @@ G.game = (function () {
   async function sleep(late) {
     if (sleeping) return;
     sleeping = true;
-    const S = G.state;
-    if (G.shop.isOpen()) G.shop.close();
-    G.audio.sfx('sleep');
-    await G.ui.fade(true, 1);
-    const today = Object.assign({ day: S.day }, S.today);
-    S.day++;
-    const lateMin = S.time - 24 * 60;
-    S.time = 6 * 60;
-    S.hp = S.maxHp;
-    S.stam = late ? Math.round(S.maxStam * 0.6) : lateMin > 0 ? Math.round(S.maxStam * 0.85) : S.maxStam;
-    S.today = { earned: 0, sold: 0, rep: 0 };
-    const r = U.rng(S.day * 7919);
-    S.trend = r.int(0, G.D.trends.length - 1);
-    S.weather = r() < 0.22 ? 'rain' : 'clear';
-    S.event = G.D.eventOf(S.day);
-    if (S.event === 'meteor') S.weather = 'clear';
-    delete cache.forest; delete cache.marsh;
-    G.story.refreshBoard();
-    G.world.actors = [];
-    setMap(getMap('shop'), 32, 104);
-    G.world.player.dir = 'down';
-    await G.ui.daySummary(today);
-    G.saveGame();
-    updateMusic();
-    await G.ui.fade(false, 1);
-    sleeping = false;
+    try {
+      const S = G.state;
+      if (G.shop.isOpen()) G.shop.close();
+      G.audio.sfx('sleep');
+      await G.ui.fade(true, 1);
+      const today = Object.assign({ day: S.day }, S.today);
+      S.day++;
+      const lateMin = S.time - 24 * 60;
+      S.time = 6 * 60;
+      S.hp = S.maxHp;
+      S.stam = late ? Math.round(S.maxStam * 0.6) : lateMin > 0 ? Math.round(S.maxStam * 0.85) : S.maxStam;
+      S.today = { earned: 0, sold: 0, rep: 0 };
+      const r = U.rng(S.day * 7919);
+      S.trend = r.int(0, G.D.trends.length - 1);
+      S.weather = r() < 0.22 ? 'rain' : 'clear';
+      S.event = G.D.eventOf(S.day);
+      if (S.event === 'meteor') S.weather = 'clear';
+      delete cache.forest; delete cache.marsh;
+      G.story.refreshBoard();
+      G.world.actors = [];
+      setMap(getMap('shop'), 32, 104);
+      G.world.player.dir = 'down';
+      try { await G.ui.daySummary(today); } catch (e) { console.error(e); }
+      G.saveGame();
+      updateMusic();
+      await G.ui.fade(false, 1);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      G.ui.closeAll(); G.ui.fade(false, 0.4); sleeping = false;
+    }
     if (late) await G.cutscene.run(async (cs) => { await cs.say('moka', '새벽 2시까지 밖에 있다니, 제정신이야? 쓰러진 걸 내가 끌고 왔다고. 오늘은 기력이 좀 부족할 거야.'); });
     await G.story.morningEvents();
     G.ui.updateHUD();

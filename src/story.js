@@ -13,7 +13,7 @@ G.cutscene = {
     if (this.active) return;
     this.active = true;
     G.input.clear();
-    try { await fn(this); } catch (e) { console.error(e); }
+    try { await fn(this); } catch (e) { console.error(e); G.ui.closeAll && G.ui.closeAll(); G.ui.fade(false, 0.3); }
     G.ui.hideDialog();
     this.active = false;
     G.input.clear();
@@ -35,7 +35,12 @@ G.cutscene = {
     const a = this.get(id); if (!a) return Promise.resolve();
     a.path = G.maps.findPath(G.world.map, a.x, a.y, x, y);
     if (!wait) return Promise.resolve();
-    return new Promise((res) => { const iv = setInterval(() => { if (!a.path.length) { clearInterval(iv); res(); } }, 50); });
+    // safety: an actor that gets stuck (player in the way, odd geometry) is snapped to its goal
+    const limit = Date.now() + 2500 + Math.hypot(x - a.x, y - a.y) / 46 * 1600;
+    return new Promise((res) => { const iv = setInterval(() => {
+      if (!a.path.length || !G.world.actors.includes(a)) { clearInterval(iv); res(); return; }
+      if (Date.now() > limit) { a.x = x; a.y = y; a.path = []; clearInterval(iv); res(); }
+    }, 50); });
   },
   face(id, dir) { const a = this.get(id); if (a) a.dir = dir; },
   bubble(id, kind, t = 1.5) { const a = id === 'me' ? G.world.player : this.get(id); if (a) { a.bubble = kind; a.bubbleT = t; } },
@@ -244,7 +249,10 @@ G.story = (function () {
       await cs.say('moka', '일단 팔 물건부터 만들어야겠지. 서쪽 「경계의 숲」에서 약초 4개, 슬라임 젤리 2개를 모아 와.');
       await cs.say('moka', '가마솥에 넣으면 회복 물약이 돼. 용사 녀석들이 아주 좋아하는 물건이지.');
       await cs.say('moka', '【조작】 이동: WASD/방향키 · 채집/공격: Space · 상호작용: E · 구르기: Shift · 가방: I · 일지: Q · 회복 아이템 사용: R');
-      await cs.say('moka', '문은 아래쪽이야. 다녀와. 아, 슬라임은 말랑해 보여도 부딪히면 아프니까 조심하고.');
+      await cs.say('moka', '문은 아래쪽이야. 다녀와. 아, 숲의 들슬라임은 말랑해 보여도 부딪히면 아프니까 조심하고.');
+      await cs.say('me', '슬라임이라… 밤손님 중에도 슬라임이 있으면 어떡하지?');
+      await cs.say('moka', '걱정 마. 들슬라임은 숲에 고인 마력이 굳어서 생긴 거라 생각도 말도 없어. 마족이 아니라, 그냥 움직이는 젤리야.');
+      await cs.say('moka', '오히려 밤손님들이 「숲 청소 고마워」 하고 인사할걸. 들슬라임이 너무 불어나면 마력이 흐려지거든.');
     });
     G.ui.questUpdate(objective());
   }
@@ -272,7 +280,7 @@ G.story = (function () {
     if (st.day === 2 && !st.flags.r_pickaxe) {
       st.flags.r_pickaxe = true; st.flags.visit_bram = true; st.flags.visit_varg = true;
       await G.cutscene.run(async (cs) => {
-        await cs.say('moka', '좋은 아침. 첫날 장사치고는 나쁘지 않았어.');
+        await cs.say('moka', st.stats && st.stats.sold > 0 ? '좋은 아침. 첫날 장사치고는 나쁘지 않았어.' : '좋은 아침. 어제는… 하나도 못 팔았더라? 괜찮아, 미라도 첫날은 그랬어.');
         await cs.say('moka', '슬슬 더 좋은 물건을 만들어야지. 북동쪽에 오래된 수정 광산이 있어. 철과 수정이 잔뜩 묻혀 있지.');
         await cs.say('moka', '입구가 낙석으로 막혀 있을 텐데, 곡괭이가 있으면 치울 수 있어. 작업대에서 만들어 봐. 나무 3개, 돌 5개.');
         await cs.say('moka', '돌은 숲의 바위를 깨면 나와. 맨손으로도 깨지긴 하는데... 손 조심하고.');

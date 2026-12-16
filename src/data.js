@@ -369,8 +369,8 @@ Object.assign(G.D.items, {
   lotus_elixir: { name: '연꽃 영약', icon: ['potion', { a: '#f0b0e0' }], cat: 'magic', value: 125, taste: { day: 1.35, night: 1.35 }, heal: 8, stam: 40, desc: '달그늘 연꽃의 마력을 담은 영약. 상처와 피로를 한 번에 씻어낸다.' },
   reed_basket: { name: '갈대 바구니', icon: ['basket', { a: '#c8b86a' }], cat: 'goods', value: 46, taste: { day: 1.4, night: 0.9 }, desc: '튼튼하게 엮은 바구니. 장보러 가는 주민들에게 인기.' },
   frog_boots: { name: '방수 장화', icon: ['boot', { a: '#6a9a4a' }], cat: 'armor', value: 98, taste: { day: 1.35, night: 1.15 }, desc: '늪개구리 가죽으로 만든 장화. 물웅덩이도 무섭지 않다.' },
-  wisp_lantern: { name: '도깨비불 등롱', icon: ['lantern', { a: '#7af0c8' }], cat: 'goods', value: 132, taste: { day: 0.8, night: 1.75 }, desc: '꺼지지 않는 푸른 불이 깃든 등롱. 밤의 종족에게 고향의 불빛.' },
-  wish_lamp: { name: '소원 등불', icon: ['lamp', { a: '#fff0a0' }], cat: 'luxury', value: 175, taste: { day: 1.45, night: 1.45 }, desc: '별조각을 품은 종이 등불. 하늘에 띄우면 소원이 이루어진다고 한다.' },
+  wisp_lantern: { name: '도깨비불 등롱', icon: ['lantern', { a: '#7af0c8' }], cat: 'goods', value: 150, taste: { day: 0.8, night: 1.75 }, desc: '꺼지지 않는 푸른 불이 깃든 등롱. 밤의 종족에게 고향의 불빛.' },
+  wish_lamp: { name: '소원 등불', icon: ['lamp', { a: '#fff0a0' }], cat: 'luxury', value: 260, taste: { day: 1.45, night: 1.45 }, desc: '별조각을 품은 종이 등불. 하늘에 띄우면 소원이 이루어진다고 한다.' },
   carp_charm: { name: '황금 잉어 장식', icon: ['fish', { a: '#f0c040', d: '#7ae8ff' }], cat: 'luxury', value: 390, taste: { day: 1.4, night: 1.4 }, desc: '황금 잉어를 금과 수정으로 본뜬 장식. 상인과 귀족 모두가 탐내는 행운의 부적.' },
 });
 

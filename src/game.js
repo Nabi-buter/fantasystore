@@ -420,7 +420,7 @@ G.game = (function () {
     shakeT = Math.max(0, shakeT - dt);
     if (mode === 'title') { updateAmbient(dt); updateActors(dt); S.time += dt * 6; if (S.time > 27 * 60) S.time = 5 * 60; updateTitleCam(dt); G.ent.updateParticles(dt); return; }
     if (mode !== 'play' || !Wd.player) return;
-    const paused = G.ui.blocking();
+    const paused = G.ui.blocking() || G.decor.active;
     // global hotkeys
     if (!paused && !G.cutscene.active && !transitioning) {
       if (I.hit('menu')) G.ui.pauseMenu();
@@ -428,6 +428,7 @@ G.game = (function () {
       else if (I.hit('quest')) G.ui.openQuest();
       else if (I.hit('ledger')) G.ui.openLedger();
       else if (I.hit('heal')) G.ui.quickHeal();
+      else if (I.hit('decor') && Wd.map.type === 'shop') G.decor.enter();
       else if (I.hit('interact')) { if (focus) interact(focus); }
     }
     if (!paused) {
@@ -566,6 +567,7 @@ G.game = (function () {
     ctx.translate(-cx, -cy);
     for (const it of list) drawBubble(it.o);
     if (focus && Wd.player) drawFocus(focus);
+    G.decor.render(ctx);
     for (const f of Wd.floaters) { ctx.globalAlpha = Math.min(1, f.life * 2); G.gfx.drawNum(ctx, f.txt, f.x, f.y, f.col); }
     ctx.globalAlpha = 1;
     // boss bar
@@ -835,5 +837,5 @@ G.game = (function () {
     requestAnimationFrame(loop);
   }
 
-  return { boot, toTitle, newGame, continueGame, changeMap, enterDungeon, revealLadder, updateMusic, advanceTime, sleep, playerFaint, shake, rebuildShop, get mode() { return mode; }, get focus() { return focus; } };
+  return { boot, toTitle, newGame, continueGame, changeMap, enterDungeon, revealLadder, updateMusic, advanceTime, sleep, playerFaint, shake, rebuildShop, get mode() { return mode; }, get focus() { return focus; }, get cam() { return { x: Math.round(camX), y: Math.round(camY) }; } };
 })();

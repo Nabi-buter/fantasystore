@@ -8,7 +8,7 @@ G.input = (function () {
   const MAP = {
     up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'],
     action: ['Space', 'KeyJ', 'KeyZ'], interact: ['KeyE', 'KeyF', 'Enter'], dodge: ['ShiftLeft', 'ShiftRight', 'KeyK', 'KeyX'],
-    bag: ['KeyI', 'Tab'], quest: ['KeyQ'], menu: ['Escape'], heal: ['KeyR'], ledger: ['KeyL'],
+    bag: ['KeyI', 'Tab'], quest: ['KeyQ'], menu: ['Escape'], heal: ['KeyR'], ledger: ['KeyL'], decor: ['KeyB'],
   };
   let padPrev = {};
   const padNow = {};

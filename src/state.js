@@ -9,7 +9,7 @@ G.newState = function (name) {
     version: 1, name: name || '리오', day: 1, time: 6 * 60,
     gold: 60, hp: 10, maxHp: 10, stam: 100, maxStam: 100,
     inv: { herb: 1 }, tools: { axe: 1, pick: 0, sword: 1, rod: 0 }, event: null,
-    flags: {}, upgrades: {}, displays: new Array(8).fill(null),
+    flags: {}, upgrades: {}, decor: { owned: {}, placed: [] }, displays: new Array(8).fill(null),
     rep: { day: 0, night: 0 }, aff: {}, met: {},
     req: { active: {}, done: {} }, board: { day: [], night: [], refreshed: 0, done: 0 },
     ledger: {}, story: { step: 0 }, trend: 8, weather: 'clear',

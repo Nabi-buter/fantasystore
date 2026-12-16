@@ -49,7 +49,7 @@ G.ui = (function () {
           <div class="rank" id="h-rank"></div>
         </div>
         <div class="hud-loc" id="h-loc"></div>
-        <div class="hud-keys">I 가방 · Q 일지 · L 장부 · R 회복 · Esc 메뉴</div>
+        <div class="hud-keys">I 가방 · Q 일지 · L 장부 · B 꾸미기 · R 회복 · Esc 메뉴</div>
       </div>
       <div id="hint" class="hidden"></div>
       <div id="toasts"></div>
@@ -374,8 +374,9 @@ G.ui = (function () {
       const S = G.state;
       const recs = G.D.recipes.filter((r) => r.station === station && (!r.unlock || S.flags[r.unlock]) && !(r.once && G.inv.count(r.out) > 0) && !(r.tool && S.tools[r.tool[0]] >= r.tool[1]));
       if (!sel || !recs.find((r) => r.id === sel)) sel = recs[0] && recs[0].id;
-      const tabs = station === 'bench' ? `<div class="tabs"><button class="${tab === 'make' ? 'on' : ''}" data-tab="make">제작</button><button class="${tab === 'up' ? 'on' : ''}" data-tab="up">상점 개선</button></div>` : '';
+      const tabs = station === 'bench' ? `<div class="tabs"><button class="${tab === 'make' ? 'on' : ''}" data-tab="make">제작</button><button class="${tab === 'up' ? 'on' : ''}" data-tab="up">상점 개선</button><button class="${tab === 'decor' ? 'on' : ''}" data-tab="decor">꾸미기</button></div>` : '';
       if (tab === 'up') { renderUpgrades(p, tabs); return; }
+      if (tab === 'decor') { G.decor.renderTab(p, tabs, (t) => { tab = t; render(); }); return; }
       const list = recs.map((r) => {
         const ok = G.inv.has(r.need);
         const id = r.out || r.id;
@@ -706,8 +707,8 @@ G.ui = (function () {
     f.onchange = () => { if (f.checked) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen && document.exitFullscreen(); };
   }
   function help() {
-    openPanel('help', '조작법 · 도움말', `<div class="help"><div><h3>조작</h3><p>이동 <kbd>WASD</kbd>/<kbd>방향키</kbd></p><p>채집 · 공격 <kbd>Space</kbd>/<kbd>J</kbd></p><p>상호작용 · 대화 <kbd>E</kbd></p><p>구르기 (무적) <kbd>Shift</kbd>/<kbd>K</kbd></p><p>가방 <kbd>I</kbd> · 일지 <kbd>Q</kbd> · 장부 <kbd>L</kbd></p><p>회복 아이템 사용 <kbd>R</kbd> · 메뉴 <kbd>Esc</kbd></p><p>게임패드 지원 (A 행동 · B 구르기 · X 상호작용)</p></div>
-      <div><h3>상점 운영</h3><p>• 진열대에 물건과 가격을 정해 올려 두고, 계산대에서 장사를 연다.</p><p>• <span class="sun">낮(08~18시)</span>엔 인간, <span class="moon">밤(20~02시)</span>엔 마족 손님이 온다. 같은 물건도 취향에 따라 값어치가 다르다!</p><p>• 손님 머리 위 반응으로 가격이 적절한지 알 수 있다. 장부(L)에 기록된다.</p><p>• 계산대에 줄 선 손님은 E로 계산해 주자. 너무 기다리게 하면 화를 낸다.</p><p>• 밤엔 임프 도둑이 나타난다. 붙잡자!</p><p>• 새벽 2시 전에 침대에서 자야 한다.</p><p>• 낚싯대가 생기면 물가를 바라보고 <kbd>E</kbd>로 낚시. 누르고 있으면 초록 구간이 오른쪽으로 움직인다.</p><p>• 장날엔 떠돌이 행상인 토토가 노점에 온다. 기사단 원정일 · 붉은 달 · 유성우 같은 행사도 놓치지 말자.</p></div></div>`, { cls: 'wide' });
+    openPanel('help', '조작법 · 도움말', `<div class="help"><div><h3>조작</h3><p>이동 <kbd>WASD</kbd>/<kbd>방향키</kbd></p><p>채집 · 공격 <kbd>Space</kbd>/<kbd>J</kbd></p><p>상호작용 · 대화 <kbd>E</kbd></p><p>구르기 (무적) <kbd>Shift</kbd>/<kbd>K</kbd></p><p>가방 <kbd>I</kbd> · 일지 <kbd>Q</kbd> · 장부 <kbd>L</kbd></p><p>회복 아이템 사용 <kbd>R</kbd> · 메뉴 <kbd>Esc</kbd></p><p>가게 꾸미기 (가게 안, 영업 외) <kbd>B</kbd></p><p>게임패드 지원 (A 행동 · B 구르기 · X 상호작용)</p></div>
+      <div><h3>상점 운영</h3><p>• 진열대에 물건과 가격을 정해 올려 두고, 계산대에서 장사를 연다.</p><p>• <span class="sun">낮(08~18시)</span>엔 인간, <span class="moon">밤(20~02시)</span>엔 마족 손님이 온다. 같은 물건도 취향에 따라 값어치가 다르다!</p><p>• 손님 머리 위 반응으로 가격이 적절한지 알 수 있다. 장부(L)에 기록된다.</p><p>• 계산대에 줄 선 손님은 E로 계산해 주자. 너무 기다리게 하면 화를 낸다.</p><p>• 밤엔 임프 도둑이 나타난다. 붙잡자!</p><p>• 새벽 2시 전에 침대에서 자야 한다.</p><p>• 낚싯대가 생기면 물가를 바라보고 <kbd>E</kbd>로 낚시. 누르고 있으면 초록 구간이 오른쪽으로 움직인다.</p><p>• 장날엔 떠돌이 행상인 토토가 노점에 온다. 기사단 원정일 · 붉은 달 · 유성우 같은 행사도 놓치지 말자.</p><p>• 작업대 「꾸미기」 탭에서 가구를 만들고 <kbd>B</kbd>로 배치하자. 낮 취향 · 밤 취향 · 황혼 가구의 균형이 손님의 기분을 바꾼다.</p></div></div>`, { cls: 'wide' });
   }
 
   // ---------- title & new game ----------
@@ -716,7 +717,7 @@ G.ui = (function () {
     closeAll(); hideDialog();
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu"><button class="btn primary" data-a="new">새로운 이야기</button>${has ? '<button class="btn" data-a="cont">이어하기</button>' : ''}<button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.0 · 마우스/키보드/게임패드</div>`);
+      <div class="t-menu"><button class="btn primary" data-a="new">새로운 이야기</button>${has ? '<button class="btn" data-a="cont">이어하기</button>' : ''}<button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.2 · 마우스/키보드/게임패드</div>`);
     root.appendChild(o);
     overlayBusy++;
     o.querySelector('[data-a=new]').onclick = () => {
@@ -760,6 +761,6 @@ G.ui = (function () {
   return {
     init, layout, blocking, showHUD, updateHUD, hint, toast, pickupToast, banner, questUpdate, say, hideDialog, choice, fade, bigTitle, letter, credits,
     openPanel, closePanel, closeTop, closeAll, openBag, openCraft, openDisplay, openBoard, openQuest, openLedger, npcDialog, floorSelect, shopSummary, daySummary,
-    pauseMenu, title, quickHeal, icon, iconURL, get panelCount() { return panels.length; }, get dialogOpen() { return dialogOpen; },
+    pauseMenu, title, quickHeal, icon, iconURL, refreshPanel, get panelCount() { return panels.length; }, get dialogOpen() { return dialogOpen; },
   };
 })();

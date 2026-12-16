@@ -226,6 +226,7 @@ G.maps = (function () {
     m.windows = [[4 * 16, 18], [17 * 16, 18]];
     m.lights.push({ x: 56, y: 120, r: 50, col: '#ffc070', flick: 1 }, { x: 290, y: 60, r: 44, col: '#ffb060', flick: 1 }, { x: 264, y: 58, r: 30, col: '#80ff80', flick: 1 });
     m.exits.push({ x: 160, y: 200, w: 32, h: 12, to: 'crossroads', tx: 280, ty: 216, dir: 'down' });
+    if (G.decor) G.decor.addToShop(m);
     m.spawnDefault = { x: 176, y: 186 };
     m.music = null; // decided by time
     renderGround(m);
@@ -597,5 +598,5 @@ G.maps = (function () {
     return m;
   }
 
-  return { NODE, SHOP, T, tileSolid, boxHits, findPath, buildShop, buildCrossroads, buildForest, buildMarsh, buildMine, buildRuins, addProp, renderGround, isNight, isDay };
+  return { NODE, SHOP, T, blockGrid, tileSolid, boxHits, findPath, buildShop, buildCrossroads, buildForest, buildMarsh, buildMine, buildRuins, addProp, renderGround, isNight, isDay };
 })();

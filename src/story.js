@@ -302,6 +302,7 @@ G.story = (function () {
       await dawnScene();
     }
     await G.ext.morning();
+    await G.decor.morning();
     if (st.flags.raid_pending && !st.flags.raid_warned) {
       st.flags.raid_warned = true;
       await G.cutscene.run(async (cs) => {

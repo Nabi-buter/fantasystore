@@ -41,6 +41,7 @@ G.shop = (function () {
     let v = it.value * tasteOf(it, faction) * G.QMULT[q] * trendMult(it, faction) * eventMult(it, faction);
     if (ctype && ctype.likes.includes(it.cat)) v *= 1.12;
     if (it.cat === 'food' && G.state.upgrades.fireplace) v *= 1.1;
+    v *= G.decor.priceMult(faction);
     return v;
   }
   function suggestPrice(id, q) { const it = G.D.items[id]; return Math.max(1, Math.round(it.value * G.QMULT[q])); }
@@ -142,7 +143,7 @@ G.shop = (function () {
     const spec = type.gen(r);
     const c = makeActor(spec, d.x, d.y + 6);
     c.faction = s.faction === 'twilight' ? (G.D.customerTypes.day.includes(type) ? 'day' : 'night') : s.faction;
-    Object.assign(c, { customer: true, type, name: type.name, state: 'enter', looks: 0, patience: S.upgrades.bell ? 45 : 30, speed: 34 + Math.random() * 10 });
+    Object.assign(c, { customer: true, type, name: type.name, state: 'enter', looks: 0, patience: (S.upgrades.bell ? 45 : 30) + G.decor.patienceBonus(c.faction), speed: 34 + Math.random() * 10 });
     S.stats.customers++;
     // wish (special order) customers
     if (Math.random() < 0.14) {
@@ -153,6 +154,8 @@ G.shop = (function () {
     else chooseShelf(c);
     s.customers.push(c); G.world.actors.push(c);
     if (S.upgrades.bell) G.audio.sfx('bell');
+    if (G.decor.uneasy(c.faction)) say(c, 'meh', 1.6);
+    else if (G.decor.stars(c.faction) >= 3 && Math.random() < 0.3) say(c, 'heart', 1.6);
   }
   function chooseShelf(c) {
     const slots = displayedSlots().filter((i) => !c.seen || !c.seen.includes(i));
@@ -212,7 +215,7 @@ G.shop = (function () {
     const maxC = 3 + Math.min(4, rank) + (S.upgrades.sign ? 1 : 0);
     const active = s.customers.filter((c) => !c.named).length;
     if (s.spawnT <= 0) {
-      const rate = (1 + rank * 0.18 + (S.upgrades.sign ? 0.2 : 0) + (S.upgrades.bell ? 0.1 : 0) - (S.weather === 'rain' ? 0.25 : 0)) * eventRate(s.faction);
+      const rate = (1 + rank * 0.18 + (S.upgrades.sign ? 0.2 : 0) + (S.upgrades.bell ? 0.1 : 0) - (S.weather === 'rain' ? 0.25 : 0)) * eventRate(s.faction) * G.decor.rateMult(s.faction);
       s.spawnT = (5 + Math.random() * 5) / rate;
       if (active < maxC && (displayedSlots().length > 0 || Math.random() < 0.3)) spawnCustomer();
     }

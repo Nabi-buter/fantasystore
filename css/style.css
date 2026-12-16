@@ -260,3 +260,24 @@ kbd { display: inline-block; background: #e8dcc0; color: var(--ink); padding: 0 
 .fg-prog i { display: block; height: 100%; width: 30%; background: #f0c040; }
 .fishg .good { color: #8ae0a0; }
 #panels.over { z-index: 42; }
+
+/* ---------- decor ---------- */
+.decorbar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 560px; z-index: 26; pointer-events: none;
+  background: var(--panel, #2a2040); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--edge2, #5a4a7a), 0 3px 0 rgba(0,0,0,.45); padding: 6px 10px; font-size: 11px; }
+.decorbar .dtop { display: flex; gap: 10px; align-items: center; }
+.decorbar .keys { margin-left: auto; color: var(--dim); font-size: 10px; }
+.amb.day { color: #f0c840; } .amb.night { color: #b8a0ff; }
+.decorbar .dlist { display: flex; gap: 4px; margin: 5px 0; min-height: 34px; flex-wrap: wrap; }
+.decorbar .dc { position: relative; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: #1b1424; border: 1px solid #4a3a5a; }
+.decorbar .dc.on { border-color: #f0c840; box-shadow: 0 0 0 1px #f0c840; }
+.decorbar .dc img { max-width: 30px; max-height: 30px; image-rendering: pixelated; }
+.decorbar .dc i { position: absolute; right: 1px; bottom: 0; font-style: normal; font-size: 9px; color: #fff; text-shadow: 1px 1px 0 #000; }
+.decorbar .dinfo em, .dstyle { font-style: normal; font-size: 10px; padding: 0 4px; }
+em.day, .dstyle.day { color: #f0c840; } em.night, .dstyle.night { color: #b8a0ff; } em.both, .dstyle.both { color: #ffb890; }
+.decorbar .bad { color: var(--bad, #ff6a6a); } .decorbar .ok { color: var(--good, #8aff8a); }
+.decorbar .msg { margin-top: 3px; color: #ffe0a0; }
+.decorhead { background: #221a36; border: 1px solid var(--ink); padding: 6px 8px; margin-bottom: 6px; }
+.decorhead p { margin: 3px 0 6px; font-size: 10px; color: var(--dim); }
+.dthumb { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.up.dim p { color: var(--dim); font-style: italic; }
+.decorbar.top { bottom: auto; top: 8px; z-index: 27; }

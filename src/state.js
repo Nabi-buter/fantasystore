@@ -9,7 +9,7 @@ G.newState = function (name) {
     version: 1, name: name || '리오', day: 1, time: 6 * 60,
     gold: 60, hp: 10, maxHp: 10, stam: 100, maxStam: 100,
     inv: { herb: 1 }, tools: { axe: 1, pick: 0, sword: 1, rod: 0 }, event: null,
-    flags: {}, upgrades: {}, decor: { owned: {}, placed: [] }, displays: new Array(8).fill(null),
+    flags: {}, upgrades: {}, decor: { owned: {}, placed: [] }, dex: { gather: {}, hunt: {} }, displays: new Array(8).fill(null),
     rep: { day: 0, night: 0 }, aff: {}, met: {},
     req: { active: {}, done: {} }, board: { day: [], night: [], refreshed: 0, done: 0 },
     ledger: {}, story: { step: 0 }, trend: 8, weather: 'clear',
@@ -58,7 +58,7 @@ G.cleanName = function (v) {
     const s = deep(raw, 0);
     const base = G.newState();
     for (const k in base) if (base[k] !== null && !sameShape(s[k], base[k])) s[k] = base[k];
-    for (const k of ['tools', 'rep', 'req', 'board', 'story', 'deepest', 'stats', 'today', 'decor'])
+    for (const k of ['tools', 'rep', 'req', 'board', 'story', 'deepest', 'stats', 'today', 'decor', 'dex'])
       for (const kk in base[k]) if (!sameShape(s[k][kk], base[k][kk])) s[k][kk] = base[k][kk];
     const D = G.D;
     s.name = G.cleanName(s.name);
@@ -108,6 +108,12 @@ G.cleanName = function (v) {
     s.decor.placed = s.decor.placed.filter((pl) => isObj(pl) && okDecor(pl.id) && inRange(pl)).slice(0, 60).map((pl) => ({ id: pl.id, tx: pl.tx, ty: pl.ty }))
       .filter((pl) => { used[pl.id] = (used[pl.id] || 0) + 1; return used[pl.id] <= (owned[pl.id] || 0); });
     s.decor.owned = owned;
+    // dex: only known ids, counts as bounded integers
+    for (const k of ['gather', 'hunt']) if (!isObj(s.dex[k])) s.dex[k] = {};
+    const NODES = G.maps && G.maps.NODE;
+    for (const k in s.dex.gather) if (NODES && !NODES[k]) delete s.dex.gather[k]; else s.dex.gather[k] = int(s.dex.gather[k], 0, 1e9);
+    for (const k in s.dex.hunt) if (!D.enemies[k]) delete s.dex.hunt[k]; else s.dex.hunt[k] = int(s.dex.hunt[k], 0, 1e9);
+    delete s.dex.items;
     s.shopOpen = null;
     s.location = 'shop';
     s.version = 1;

@@ -169,6 +169,7 @@ G.ent = (function () {
       rollDrops(N.drops, o.x, o.y - 6);
       if (G.maps.NODE[o.type].tool === 'axe') burst(o.x, o.y - 24, ['#4a8e3a', '#6aaa48', '#3e7230'], 14, { speed: 60, up: 10, grav: 40, life: 1 });
       G.state.stats.gathered = (G.state.stats.gathered || 0) + 1;
+      G.dex.gathered(o.type);
       G.world.map._block = null;
     }
   }

@@ -241,7 +241,7 @@ G.story = (function () {
       await cs.fade(false, 1.2);
       await cs.wait(0.4);
       await cs.say('', '오래된 나무 냄새. 먼지 쌓인 진열대. 할머니의 가게다.');
-      G.world.moka.bubble = 'excl'; G.world.moka.bubbleT = 2;
+      if (G.world.moka) { G.world.moka.bubble = 'excl'; G.world.moka.bubbleT = 2; }
       await cs.say('moka', '드디어 왔구나, {name}. 미라의 손주.');
       await cs.say('me', '...고양이가 말을 했어?!');
       await cs.say('moka', '고양이가 말하는 게 그렇게 이상해? 난 모카. 이 가게의 수호 마수이자, 미라의 오랜 친구야.');

@@ -578,7 +578,7 @@ G.gfx = (function () {
     ]],
   };
   const EPAL = {
-    slime_green: { a: '#6cc84a' }, slime_blue: { a: '#4a9ae8' }, slime_pink: { a: '#ef7ab0' }, slime_gold: { a: '#f0c040' },
+    slime: { a: '#6cc84a' }, slime_green: { a: '#6cc84a' }, slime_blue: { a: '#4a9ae8' }, slime_pink: { a: '#ef7ab0' }, slime_gold: { a: '#f0c040' },
     bat: { a: '#5a3a6a', k: '#3a2440', y: '#ff5a5a' },
     boar: { a: '#8a5a3a', d: '#5e3a24', s: '#3a2418', k: '#1a1010' },
     golem: { g: '#8a8478', h: '#5e5a50', y: '#7ae8ff', a: '#5ae0ff' },
@@ -1366,7 +1366,10 @@ G.gfx = (function () {
     const P = painter(x);
     const trunk = big ? '#5a3e2e' : '#7a5236';
     const tw = big ? 8 : 6, tx = W / 2 - tw / 2;
-    P(trunk, tx, H - 14, tw, 13); P(S(trunk, -0.3), tx + tw - 2, H - 14, 2, 13); P(S(trunk, 0.2), tx + 1, H - 12, 1, 8);
+    // trunk reaches up into the canopy so the leaves never float above it
+    const tTop = big ? 26 : 20, tH = H - 1 - tTop;
+    P(trunk, tx, tTop, tw, tH); P(S(trunk, -0.3), tx + tw - 2, tTop, 2, tH); P(S(trunk, 0.2), tx + 1, H - 12, 1, 8);
+    if (big) { P(trunk, tx - 3, tTop + 3, 3, 2); P(trunk, tx + tw, tTop + 1, 3, 2); }
     P(trunk, tx - 1, H - 3, tw + 2, 2);
     const leaf = kind === 'willow' ? '#7aa84a' : kind === 'dark' ? '#2e6a3a' : kind === 'big' ? '#3a6e3a' : kind === 'pink' ? '#e890b0' : kind === 'autumn' ? '#d08a38' : '#4a8e3a';
     if (big) {

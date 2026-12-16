@@ -22,6 +22,9 @@ G.maps = (function () {
     const spr = opts.sprite || G.gfx.prop(name);
     const o = Object.assign({ kind: 'prop', name, x, y, spr, w: spr.width, h: spr.height }, opts);
     if (opts.solid) o.box = opts.box || { x: x - opts.solid[0] / 2, y: y - opts.solid[1], w: opts.solid[0], h: opts.solid[1] };
+    // border trees on the top row: the camera never shows y<0, so their crowns were cut off and only trunks showed.
+    // Lower the sprite (not the collision box) so the whole tree stays on screen.
+    if (name === 'tree' && y - spr.height < 0) o.y = spr.height - 1 + (x % 3);
     m.objects.push(o);
     return o;
   }

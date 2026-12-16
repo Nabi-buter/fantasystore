@@ -25,6 +25,7 @@ G.game = (function () {
     window.addEventListener('resize', resize);
     G.gfx.buildTiles();
     G.ui.init();
+    G.dex.init();
     toTitle();
     requestAnimationFrame(loop);
   }
@@ -432,6 +433,7 @@ G.game = (function () {
       else if (I.hit('bag')) G.ui.openBag();
       else if (I.hit('quest')) G.ui.openQuest();
       else if (I.hit('ledger')) G.ui.openLedger();
+      else if (I.hit('dex')) G.dex.open();
       else if (I.hit('heal')) G.ui.quickHeal();
       else if (I.hit('decor') && Wd.map.type === 'shop') G.decor.enter();
       else if (I.hit('interact')) { if (focus) interact(focus); }

@@ -1,0 +1,753 @@
+// ============================================================
+//  UI — DOM overlay: HUD, dialogue, panels, minigames
+// ============================================================
+'use strict';
+G.ui = (function () {
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = G.U.esc;
+  let root, hud, panelLayer, dlg, toasts, hintEl, fadeEl, bannerEl;
+  const panels = [];
+  let dialogOpen = false, choiceOpen = false, overlayBusy = 0;
+  const iconCache = {};
+
+  function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function iconURL(id) {
+    if (iconCache[id]) return iconCache[id];
+    let tpl;
+    if (G.D.items[id]) tpl = G.D.items[id].icon;
+    else if (G.D.recipeById[id] && G.D.recipeById[id].icon) tpl = G.D.recipeById[id].icon;
+    else return '';
+    const c = G.gfx.icon(tpl[0], tpl[1]);
+    iconCache[id] = G.gfx.scaled(c, 2).toDataURL();
+    return iconCache[id];
+  }
+  function icon(id, q = 1, n) {
+    const stars = q > 1 ? `<span class="q q${q}">${'★'.repeat(q)}</span>` : '';
+    const cnt = n != null ? `<span class="cnt">${n}</span>` : '';
+    return `<span class="ic"><img src="${iconURL(id)}" alt="">${stars}${cnt}</span>`;
+  }
+  const bubURL = {};
+  function bubble(kind) { if (!bubURL[kind]) bubURL[kind] = G.gfx.scaled(G.gfx.bubble(kind), 2).toDataURL(); return `<img class="bub" src="${bubURL[kind]}">`; }
+  function itemName(id, q = 1) { return G.D.items[id].name + (q > 1 ? ' ' + G.QNAME[q] : ''); }
+
+  // ------------------------------------------------------------
+  //  init & layout
+  // ------------------------------------------------------------
+  function init() {
+    root = $('#ui');
+    root.innerHTML = `
+      <div id="hud" class="hidden">
+        <div class="hud-tl panel-s">
+          <div class="row"><span id="h-day"></span><span id="h-phase"></span><span id="h-time"></span></div>
+          <div class="row"><span class="gold" id="h-gold"></span><span id="h-weather"></span><span id="h-open"></span></div>
+        </div>
+        <div class="hud-quest" id="h-quest"></div>
+        <div class="hud-tr panel-s">
+          <div class="bar hp"><i id="h-hp"></i><b id="h-hpt"></b></div>
+          <div class="bar st"><i id="h-st"></i><b id="h-stt"></b></div>
+          <div class="row rep"><span class="sun">☀ <b id="h-rd"></b></span><span class="moon">☾ <b id="h-rn"></b></span></div>
+          <div class="rank" id="h-rank"></div>
+        </div>
+        <div class="hud-loc" id="h-loc"></div>
+        <div class="hud-keys">I 가방 · Q 일지 · L 장부 · R 회복 · Esc 메뉴</div>
+      </div>
+      <div id="hint" class="hidden"></div>
+      <div id="toasts"></div>
+      <div id="banner" class="hidden"></div>
+      <div id="panels"></div>
+      <div id="dialog" class="hidden"><div class="d-port"><img id="d-img"></div><div class="d-body"><div class="d-name" id="d-name"></div><div class="d-text" id="d-text"></div><div class="d-choices" id="d-choices"></div><div class="d-next" id="d-next">▼</div></div></div>
+      <div id="fade"></div>
+      <div id="touch" class="hidden"><div id="t-stick"><i></i></div><div id="t-btns"><b data-a="action">공격</b><b data-a="interact">E</b><b data-a="dodge">구르기</b><b data-a="bag">가방</b></div></div>`;
+    hud = $('#hud'); panelLayer = $('#panels'); dlg = $('#dialog'); toasts = $('#toasts'); hintEl = $('#hint'); fadeEl = $('#fade'); bannerEl = $('#banner');
+    dlg.addEventListener('click', () => advance());
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', layout);
+    layout();
+    setupTouch();
+  }
+  function layout() {
+    const cv = $('#game');
+    const r = cv.getBoundingClientRect();
+    const k = r.width / 768;
+    Object.assign(root.style, { left: r.left + 'px', top: r.top + 'px', transform: `scale(${k})` });
+  }
+
+  function onKey(e) {
+    if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') { const b = $('.panel:last-child .primary'); if (b) b.click(); } return; }
+    if (minigame) { if (['Space', 'KeyE', 'Enter', 'KeyJ'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); minigame.stop(); } return; }
+    if (dialogOpen) {
+      const ch = [...document.querySelectorAll('#d-choices button:not([disabled])')];
+      if (choiceOpen && ch.length) {
+        const n = parseInt(e.key);
+        if (n >= 1 && n <= ch.length) { ch[n - 1].click(); e.stopPropagation(); return; }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') { selIdx = (selIdx + 1) % ch.length; markSel(ch); e.preventDefault(); e.stopPropagation(); return; }
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') { selIdx = (selIdx - 1 + ch.length) % ch.length; markSel(ch); e.preventDefault(); e.stopPropagation(); return; }
+        if (['Space', 'KeyE', 'Enter'].includes(e.code)) { ch[selIdx] && ch[selIdx].click(); e.preventDefault(); e.stopPropagation(); return; }
+        return;
+      }
+      if (['Space', 'KeyE', 'Enter', 'KeyJ', 'KeyZ'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); advance(); }
+      return;
+    }
+    if (panels.length) {
+      if (e.code === 'Escape' || (e.code === 'KeyI' && top().name === 'bag') || (e.code === 'KeyQ' && top().name === 'quest') || (e.code === 'KeyL' && top().name === 'ledger') || (e.code === 'Tab' && top().name === 'bag')) {
+        e.preventDefault(); e.stopPropagation(); closeTop();
+      }
+      return;
+    }
+  }
+  let selIdx = 0;
+  function markSel(ch) { ch.forEach((b, i) => b.classList.toggle('sel', i === selIdx)); }
+
+  function blocking() { return dialogOpen || panels.length > 0 || overlayBusy > 0 || !!minigame; }
+
+  // ------------------------------------------------------------
+  //  HUD
+  // ------------------------------------------------------------
+  const PHASE = { dawn: '🌅 새벽', day: '☀ 낮', dusk: '🌇 황혼', night: '☾ 밤' };
+  function showHUD(v) { hud.classList.toggle('hidden', !v); }
+  function updateHUD() {
+    const S = G.state;
+    if (!S) return;
+    $('#h-day').textContent = `${S.day}일차`;
+    $('#h-phase').textContent = PHASE[G.time.phase()];
+    $('#h-time').textContent = G.U.fmtTime(S.time);
+    $('#h-gold').textContent = `${S.gold.toLocaleString()} G`;
+    $('#h-weather').textContent = S.weather === 'rain' ? '🌧 비' : '';
+    const sh = G.shop.session;
+    $('#h-open').innerHTML = sh ? `<span class="open ${sh.faction}">● 영업 중</span>` : '';
+    $('#h-hp').style.width = (S.hp / S.maxHp) * 100 + '%';
+    $('#h-hpt').textContent = `HP ${Math.ceil(S.hp)}/${S.maxHp}`;
+    $('#h-st').style.width = (S.stam / S.maxStam) * 100 + '%';
+    $('#h-stt').textContent = `기력 ${Math.floor(S.stam)}`;
+    $('#h-rd').textContent = Math.floor(S.rep.day);
+    $('#h-rn').textContent = Math.floor(S.rep.night);
+    $('#h-rank').textContent = G.D.ranks[G.rep.rank()].name;
+    $('#h-quest').innerHTML = `<b>목표</b> ${esc(G.story.objective())}`;
+    $('#h-loc').textContent = G.world && G.world.map ? G.world.map.name : '';
+  }
+  function hint(t) {
+    if (!t) { hintEl.classList.add('hidden'); return; }
+    hintEl.innerHTML = t; hintEl.classList.remove('hidden');
+  }
+  function toast(text, kind = 'info') {
+    const t = el('div', 'toast ' + kind, esc(text));
+    toasts.appendChild(t);
+    while (toasts.children.length > 5) toasts.firstChild.remove();
+    setTimeout(() => t.classList.add('out'), 3600);
+    setTimeout(() => t.remove(), 4200);
+  }
+  const pickAgg = {};
+  function pickupToast(id, n, q) {
+    const key = id + '#' + q;
+    const ex = pickAgg[key];
+    if (ex && ex.el.isConnected) { ex.n += n; ex.el.querySelector('.pn').textContent = `+${ex.n}`; clearTimeout(ex.to); ex.to = setTimeout(() => ex.el.remove(), 2600); return; }
+    const t = el('div', 'toast pick', `${icon(id, q)}<span>${esc(itemName(id, q))}</span><b class="pn">+${n}</b>`);
+    toasts.appendChild(t);
+    while (toasts.children.length > 6) toasts.firstChild.remove();
+    pickAgg[key] = { el: t, n, to: setTimeout(() => t.remove(), 2600) };
+  }
+  function banner(title, sub) {
+    bannerEl.innerHTML = `<div class="b-t">${esc(title)}</div>${sub ? `<div class="b-s">${esc(sub)}</div>` : ''}`;
+    bannerEl.classList.remove('hidden'); bannerEl.classList.remove('out');
+    void bannerEl.offsetWidth; bannerEl.classList.add('in');
+    clearTimeout(bannerEl._t);
+    bannerEl._t = setTimeout(() => { bannerEl.classList.add('out'); setTimeout(() => bannerEl.classList.add('hidden'), 500); }, 2600);
+  }
+  function questUpdate(text) {
+    if (!text) return;
+    toast('새 목표: ' + text, 'quest');
+    updateHUD();
+  }
+
+  // ------------------------------------------------------------
+  //  Dialogue
+  // ------------------------------------------------------------
+  let typing = null, sayResolve = null;
+  function say(who, text) {
+    return new Promise((res) => {
+      dialogOpen = true; choiceOpen = false;
+      dlg.classList.remove('hidden');
+      const port = who && who !== 'narr' && who !== '' ? G.story.portrait(who) : null;
+      $('#d-img').src = port || '';
+      dlg.classList.toggle('noport', !port);
+      dlg.classList.toggle('narr', !who);
+      $('#d-name').textContent = G.story.speakerName(who);
+      $('#d-choices').innerHTML = '';
+      $('#d-next').style.display = 'none';
+      const tEl = $('#d-text');
+      let i = 0;
+      clearInterval(typing && typing.iv);
+      typing = { text, done: false, iv: setInterval(() => {
+        i += 1;
+        tEl.textContent = text.slice(0, i);
+        if (i % 3 === 0 && text[i] !== ' ') G.audio.sfx('blip');
+        if (i >= text.length) finishType();
+      }, 22) };
+      sayResolve = res;
+    });
+  }
+  function finishType() {
+    if (!typing) return;
+    clearInterval(typing.iv);
+    $('#d-text').textContent = typing.text;
+    typing.done = true;
+    $('#d-next').style.display = 'block';
+  }
+  function advance() {
+    if (choiceOpen) return;
+    if (typing && !typing.done) { finishType(); return; }
+    if (sayResolve) { const r = sayResolve; sayResolve = null; typing = null; r(); }
+  }
+  function hideDialog() { dlg.classList.add('hidden'); dialogOpen = false; choiceOpen = false; }
+  // choice: prompt shown in dialog box; opts [{label, fn, disabled}]
+  function choice(prompt, opts, keepOpen) {
+    if (typing) { clearInterval(typing.iv); typing = null; }
+    sayResolve = null;
+    dialogOpen = true; choiceOpen = true; selIdx = 0;
+    dlg.classList.remove('hidden');
+    if (!keepOpen || !$('#d-name').textContent) { $('#d-img').src = ''; dlg.classList.add('noport'); dlg.classList.remove('narr'); $('#d-name').textContent = ''; }
+    $('#d-text').textContent = prompt;
+    $('#d-next').style.display = 'none';
+    const box = $('#d-choices');
+    box.innerHTML = '';
+    opts.forEach((o, i) => {
+      const b = el('button', 'choice', `<span class="k">${i + 1}</span> ${esc(o.label)}`);
+      if (o.disabled) b.disabled = true;
+      b.onclick = (ev) => {
+        ev && ev.stopPropagation();
+        G.audio.sfx('ui');
+        choiceOpen = false; box.innerHTML = '';
+        if (!keepOpen) hideDialog();
+        o.fn && o.fn();
+        if (!keepOpen) G.input.clear();
+      };
+      box.appendChild(b);
+    });
+    const first = [...box.querySelectorAll('button')].findIndex((b) => !b.disabled);
+    selIdx = Math.max(0, first);
+    markSel([...box.querySelectorAll('button:not([disabled])')]);
+    selIdx = 0;
+    markSel([...box.querySelectorAll('button:not([disabled])')]);
+  }
+
+  // ------------------------------------------------------------
+  //  overlays: fade, titles, letter, credits
+  // ------------------------------------------------------------
+  function fade(out, dur = 0.6) {
+    overlayBusy++;
+    fadeEl.style.transition = `opacity ${dur}s`;
+    fadeEl.style.opacity = out ? 1 : 0;
+    fadeEl.style.pointerEvents = out ? 'auto' : 'none';
+    return new Promise((r) => setTimeout(() => { overlayBusy--; r(); }, dur * 1000 + 30));
+  }
+  function bigTitle(txt, sub) {
+    overlayBusy++;
+    const o = el('div', 'bigtitle', `<div>${esc(txt)}</div>${sub ? `<small>${esc(sub)}</small>` : ''}`);
+    root.appendChild(o);
+    return new Promise((r) => setTimeout(() => { o.classList.add('out'); setTimeout(() => { o.remove(); overlayBusy--; r(); }, 800); }, 2400));
+  }
+  function letter(text) {
+    overlayBusy++;
+    return new Promise((res) => {
+      const o = el('div', 'letter-wrap', `<div class="letter"><pre>${esc(text)}</pre><div class="l-next">클릭하거나 E를 눌러 계속 ▼</div></div>`);
+      root.appendChild(o);
+      fadeEl.style.opacity = 1;
+      const done = () => { window.removeEventListener('keydown', kd, true); o.classList.add('out'); setTimeout(() => { o.remove(); overlayBusy--; res(); }, 600); };
+      const kd = (e) => { if (['Space', 'KeyE', 'Enter'].includes(e.code)) { e.stopPropagation(); e.preventDefault(); done(); } };
+      setTimeout(() => { o.onclick = done; window.addEventListener('keydown', kd, true); }, 600);
+    });
+  }
+  function credits() {
+    overlayBusy++;
+    return new Promise((res) => {
+      const S = G.state;
+      const o = el('div', 'credits', `<div class="roll">
+        <h1>Fantasy Store</h1><h2>황혼상점</h2><br>
+        <p>낮에는 용사에게, 밤에는 마왕의 백성에게.</p><p>그리고 이제는, 황혼 무렵 모두에게.</p><br>
+        <h3>— ${esc(S.name)}의 기록 —</h3>
+        <p>영업 일수 ${S.day}일</p><p>판매한 물건 ${S.stats.sold}개</p><p>벌어들인 돈 ${S.stats.earned.toLocaleString()} G</p><p>찾아온 손님 ${S.stats.customers}명</p><p>쓰러뜨린 마물 ${S.stats.kills}마리</p><br>
+        <h3>함께한 이들</h3><p>모카 · 레아 · 브람 · 엘린</p><p>고르 · 닉스 · 바르그</p><p>그리고 미라 할머니</p><br>
+        <h3>Font</h3><p>Galmuri by Lee Minseo (SIL OFL 1.1)</p><br>
+        <p class="thx">Thank you for playing!</p><p class="small">게임은 계속됩니다 — 황혼 시장을 열어 보세요.</p></div><div class="l-next">클릭하여 계속</div>`);
+      root.appendChild(o);
+      setTimeout(() => { o.onclick = () => { o.remove(); overlayBusy--; res(); }; }, 4000);
+    });
+  }
+
+  // ------------------------------------------------------------
+  //  Panels
+  // ------------------------------------------------------------
+  function top() { return panels[panels.length - 1]; }
+  function openPanel(name, title, html, opts = {}) {
+    const p = el('div', 'panel ' + (opts.cls || ''));
+    p.innerHTML = `<div class="p-head"><span>${title}</span><button class="x">✕</button></div><div class="p-body">${html}</div>`;
+    p.name = name;
+    p.onClose = opts.onClose;
+    p.querySelector('.x').onclick = () => closePanel(p);
+    panelLayer.appendChild(p);
+    panels.push(p);
+    G.audio.sfx('uiOpen');
+    return p;
+  }
+  function closePanel(p) {
+    const i = panels.indexOf(p);
+    if (i < 0) return;
+    panels.splice(i, 1);
+    p.remove();
+    G.audio.sfx('uiClose');
+    p.onClose && p.onClose();
+    G.input.clear();
+  }
+  function closeTop() { if (panels.length) closePanel(top()); }
+  function closeAll() { while (panels.length) closePanel(top()); }
+  function refreshPanel(p, html) { p.querySelector('.p-body').innerHTML = html; }
+
+  // ---------- bag ----------
+  function openBag() {
+    const p = openPanel('bag', '가방', '', { cls: 'wide' });
+    let sel = null;
+    const render = () => {
+      const S = G.state;
+      const list = G.inv.list();
+      const grid = list.map((e) => `<button class="slot ${sel === e.key ? 'on' : ''}" data-k="${e.key}" title="${esc(itemName(e.id, e.q))}">${icon(e.id, e.q, e.n)}</button>`).join('') || '<div class="empty">가방이 비어 있다.</div>';
+      let det = '<div class="empty">아이템을 선택하세요.</div>';
+      if (sel && S.inv[sel]) {
+        const { id, q } = G.inv.parse(sel); const it = G.D.items[id];
+        const use = it.heal || it.stam ? `<button class="btn primary" data-use="${sel}">사용하기 (${[it.heal ? `HP+${it.heal}` : '', it.stam ? `기력+${it.stam}` : ''].filter(Boolean).join(' ')})</button>` : '';
+        det = `<div class="det-head">${icon(id, q)}<div><b>${esc(itemName(id, q))}</b><small>${G.D.catName[it.cat]} · 기본가 ${it.value ? Math.round(it.value * G.QMULT[q]) + 'G' : '-'}</small></div></div><p>${esc(it.desc)}</p>${tasteHint(id)}${use}`;
+      }
+      const tools = ['axe', 'pick', 'sword'].map((t) => `<div class="tool">${['🪓', '⛏', '🗡'][['axe', 'pick', 'sword'].indexOf(t)]} ${esc(G.D.tools[t][S.tools[t]])}</div>`).join('');
+      refreshPanel(p, `<div class="bag"><div class="grid">${grid}</div><div class="det">${det}<div class="tools"><b>도구</b>${tools}</div><div class="gold big">${S.gold.toLocaleString()} G</div></div></div>`);
+      p.querySelectorAll('.slot').forEach((b) => (b.onclick = () => { sel = b.dataset.k; G.audio.sfx('ui'); render(); }));
+      const u = p.querySelector('[data-use]'); if (u) u.onclick = () => { useItem(u.dataset.use); render(); };
+    };
+    render();
+  }
+  function tasteHint(id) {
+    const it = G.D.items[id];
+    if (!it.value || it.cat === 'mat') return '';
+    const known = G.state.ledger[id];
+    if (!known) return '<p class="hint">손님 반응 기록 없음 — 진열해서 반응을 살펴보자.</p>';
+    return `<p class="hint">${ledgerLine(id, 'day')}<br>${ledgerLine(id, 'night')}</p>`;
+  }
+  function ledgerLine(id, f) {
+    const L = G.state.ledger[id];
+    const arr = L ? L[f] : [];
+    const lab = f === 'day' ? '<span class="sun">☀ 낮</span>' : '<span class="moon">☾ 밤</span>';
+    if (!arr || !arr.length) return `${lab} 기록 없음`;
+    const m = { heart: 'heart', happy: 'happy', meh: 'meh', 'meh-no': 'meh', angry: 'angry' };
+    return `${lab} ` + arr.map(([p, r]) => `<span class="lg">${bubble(m[r])}${p}G</span>`).join(' ');
+  }
+  function useItem(key) {
+    const { id } = G.inv.parse(key);
+    const it = G.D.items[id];
+    const S = G.state;
+    if (!it.heal && !it.stam) return false;
+    G.inv.takeKey(key);
+    S.hp = Math.min(S.maxHp, S.hp + (it.heal || 0));
+    S.stam = Math.min(S.maxStam, S.stam + (it.stam || 0));
+    G.audio.sfx(it.cat === 'food' ? 'eat' : 'magic');
+    toast(`${G.josa(it.name, '을/를')} 사용했다.`, 'good');
+    return true;
+  }
+  function quickHeal() {
+    const S = G.state;
+    const list = G.inv.list((it) => it.heal || it.stam);
+    if (!list.length) { toast('사용할 회복 아이템이 없다.', 'warn'); return; }
+    const needHp = S.hp < S.maxHp;
+    list.sort((a, b) => (needHp ? (b.it.heal || 0) - (a.it.heal || 0) : (b.it.stam || 0) - (a.it.stam || 0)) || a.it.value - b.it.value);
+    useItem(list[0].key);
+  }
+
+  // ---------- crafting ----------
+  function openCraft(station) {
+    const title = station === 'pot' ? '가마솥 — 요리 · 물약' : '작업대 — 제작';
+    const p = openPanel('craft', title, '', { cls: 'wide' });
+    let tab = 'make', sel = null;
+    const render = () => {
+      const S = G.state;
+      const recs = G.D.recipes.filter((r) => r.station === station && (!r.unlock || S.flags[r.unlock]) && !(r.once && G.inv.count(r.out) > 0) && !(r.tool && S.tools[r.tool[0]] >= r.tool[1]));
+      if (!sel || !recs.find((r) => r.id === sel)) sel = recs[0] && recs[0].id;
+      const tabs = station === 'bench' ? `<div class="tabs"><button class="${tab === 'make' ? 'on' : ''}" data-tab="make">제작</button><button class="${tab === 'up' ? 'on' : ''}" data-tab="up">상점 개선</button></div>` : '';
+      if (tab === 'up') { renderUpgrades(p, tabs); return; }
+      const list = recs.map((r) => {
+        const ok = G.inv.has(r.need);
+        const id = r.out || r.id;
+        const nm = r.name || G.D.items[r.out].name;
+        return `<button class="rec ${sel === r.id ? 'on' : ''} ${ok ? '' : 'no'}" data-r="${r.id}">${icon(id)}<span>${esc(nm)}</span>${r.tool ? '<em>도구</em>' : ''}${r.once ? '<em class="k">중요</em>' : ''}</button>`;
+      }).join('') || '<div class="empty">만들 수 있는 것이 없다.</div>';
+      let det = '';
+      const r = G.D.recipeById[sel];
+      if (r) {
+        const id = r.out || r.id, nm = r.name || G.D.items[r.out].name, desc = r.desc || G.D.items[r.out].desc;
+        const needs = Object.entries(r.need).map(([k, n]) => { const have = G.inv.count(k); return `<div class="need ${have >= n ? 'ok' : 'no'}">${icon(k)}<span>${esc(G.D.items[k].name)}</span><b>${have}/${n}</b></div>`; }).join('');
+        const ok = G.inv.has(r.need);
+        const it = r.out ? G.D.items[r.out] : null;
+        const val = it && it.value ? `<small>기본가 ${it.value}G · ${G.D.catName[it.cat]}</small>` : '';
+        det = `<div class="det-head">${icon(id)}<div><b>${esc(nm)}</b>${val}</div></div><p>${esc(desc)}</p><div class="needs">${needs}</div><p class="small">제작 시간: ${r.time}분</p>
+          <div class="btns"><button class="btn primary" data-craft="1" ${ok ? '' : 'disabled'}>정성껏 만들기 (타이밍 미니게임)</button>${r.out && !r.once ? `<button class="btn" data-quick="1" ${ok ? '' : 'disabled'}>빠르게 만들기 ×${maxCraft(r)}</button>` : ''}</div>`;
+      }
+      refreshPanel(p, `${tabs}<div class="craft"><div class="recs">${list}</div><div class="det">${det}</div></div>`);
+      p.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
+      p.querySelectorAll('.rec').forEach((b) => (b.onclick = () => { sel = b.dataset.r; G.audio.sfx('ui'); render(); }));
+      const cb = p.querySelector('[data-craft]');
+      if (cb) cb.onclick = () => {
+        const rr = G.D.recipeById[sel];
+        if (rr.tool || rr.once) { doCraft(rr, 1); render(); return; }
+        startMinigame(p, (q) => { doCraft(rr, q); render(); });
+      };
+      const qb = p.querySelector('[data-quick]');
+      if (qb) qb.onclick = () => { const rr = G.D.recipeById[sel]; const n = maxCraft(rr); for (let i = 0; i < n; i++) doCraft(rr, 1, true); G.audio.sfx('craft'); toast(`${G.D.items[rr.out].name} ×${n} 완성!`, 'good'); render(); };
+    };
+    const renderUpgrades = (p, tabs) => {
+      const S = G.state;
+      const ups = G.D.upgrades.map((u) => {
+        const owned = S.upgrades[u.id];
+        const locked = u.req && !S.upgrades[u.req];
+        const ok = !owned && !locked && G.inv.has(u.need) && S.gold >= u.gold;
+        const needs = Object.entries(u.need).map(([k, n]) => `<span class="need-s ${G.inv.count(k) >= n ? 'ok' : 'no'}">${icon(k)}${G.inv.count(k)}/${n}</span>`).join('');
+        return `<div class="up ${owned ? 'owned' : ''}"><div><b>${esc(u.name)}</b><p>${esc(u.desc)}</p><div class="needs-s">${needs}<span class="need-s ${S.gold >= u.gold ? 'ok' : 'no'}">${u.gold}G</span></div></div>
+          <button class="btn ${ok ? 'primary' : ''}" data-up="${u.id}" ${ok ? '' : 'disabled'}>${owned ? '완료' : locked ? '잠김' : '건설'}</button></div>`;
+      }).join('');
+      refreshPanel(p, `${tabs}<div class="ups">${ups}</div>`);
+      p.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
+      p.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => {
+        const u = G.D.upgrades.find((x) => x.id === b.dataset.up);
+        G.inv.takeAll(u.need); S.gold -= u.gold; S.upgrades[u.id] = true;
+        G.audio.sfx('levelup'); banner('상점 개선 완료!', u.name);
+        G.game.rebuildShop();
+        render();
+      }));
+    };
+    render();
+  }
+  function maxCraft(r) { let n = 99; for (const k in r.need) n = Math.min(n, Math.floor(G.inv.count(k) / r.need[k])); return Math.max(0, Math.min(n, 10)); }
+  function doCraft(r, q, silent) {
+    const S = G.state;
+    if (!G.inv.has(r.need)) return;
+    G.inv.takeAll(r.need);
+    G.game.advanceTime(silent ? r.time * 0.6 : r.time);
+    if (r.tool) {
+      S.tools[r.tool[0]] = r.tool[1];
+      G.audio.sfx('levelup'); banner('도구 제작!', r.name);
+    } else {
+      G.inv.add(r.out, 1, q);
+      S.crafted[r.out] = (S.crafted[r.out] || 0) + 1;
+      S.stats.crafted++;
+      if (!silent) { G.audio.sfx(q === 3 ? 'perfect' : q === 2 ? 'good' : 'craft'); toast(`${itemName(r.out, q)} 완성!`, 'good'); }
+    }
+    G.bus.emit('crafted', r.out || r.id);
+  }
+  // timing minigame
+  let minigame = null;
+  function startMinigame(p, cb) {
+    const box = el('div', 'mini', `<div class="m-title">타이밍에 맞춰 멈추세요! <small>(Space / 클릭)</small></div><div class="m-bar"><i class="z1"></i><i class="z2"></i><i class="z3"></i><b class="cur"></b></div><div class="m-res"></div>`);
+    p.querySelector('.p-body').appendChild(box);
+    const bar = box.querySelector('.m-bar'), cur = box.querySelector('.cur');
+    const W = 300;
+    const center = 0.3 + Math.random() * 0.4;
+    const z2w = 0.22, z3w = 0.07;
+    box.querySelector('.z2').style.cssText = `left:${(center - z2w / 2) * 100}%;width:${z2w * 100}%`;
+    box.querySelector('.z3').style.cssText = `left:${(center - z3w / 2) * 100}%;width:${z3w * 100}%`;
+    let t = 0, dir = 1, pos = 0, raf, last = performance.now();
+    const speed = 0.9 + Math.random() * 0.3;
+    const loop = (now) => {
+      const dt = (now - last) / 1000; last = now;
+      pos += dir * speed * dt; if (pos > 1) { pos = 1; dir = -1; } if (pos < 0) { pos = 0; dir = 1; }
+      cur.style.left = pos * 100 + '%';
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    minigame = {
+      stop() {
+        cancelAnimationFrame(raf);
+        const d = Math.abs(pos - center);
+        const q = d <= z3w / 2 ? 3 : d <= z2w / 2 ? 2 : 1;
+        box.querySelector('.m-res').innerHTML = q === 3 ? '<span class="q3">★★★ 완벽해!</span>' : q === 2 ? '<span class="q2">★★ 좋아!</span>' : '<span>★ 평범하게 완성.</span>';
+        minigame = null;
+        setTimeout(() => { box.remove(); cb(q); }, 650);
+      },
+    };
+    bar.onclick = () => minigame && minigame.stop();
+    box.onclick = () => minigame && minigame.stop();
+  }
+
+  // ---------- display / pricing ----------
+  function openDisplay(idx) {
+    const S = G.state;
+    const p = openPanel('display', `진열대 ${idx + 1}`, '', { cls: 'wide' });
+    let pick = null, price = 0;
+    const faction = () => G.shop.session ? G.shop.session.faction : (G.time.isNightSide() || G.time.abs() >= 18 * 60 ? 'night' : 'day');
+    const render = () => {
+      const d = S.displays[idx];
+      if (d && !pick) {
+        const { id, q } = G.inv.parse(d.key);
+        refreshPanel(p, `<div class="disp"><div class="det-head">${icon(id, q)}<div><b>${esc(itemName(id, q))}</b><small>현재 가격 ${d.price}G</small></div></div>
+          ${priceEditor(id, q, d.price)}
+          <div class="btns"><button class="btn primary" data-set>가격 변경</button><button class="btn" data-back>회수하기</button></div></div>`);
+        price = d.price;
+        bindPrice(p, id, q);
+        p.querySelector('[data-set]').onclick = () => { d.price = price; G.audio.sfx('coin'); closePanel(p); };
+        p.querySelector('[data-back]').onclick = () => { G.inv.add(id, 1, q); S.displays[idx] = null; G.audio.sfx('ui'); closePanel(p); };
+        return;
+      }
+      if (!pick) {
+        const list = G.inv.list((it) => it.cat !== 'quest' && it.value > 0);
+        const grid = list.map((e) => `<button class="slot" data-k="${e.key}" title="${esc(itemName(e.id, e.q))}">${icon(e.id, e.q, e.n)}</button>`).join('') || '<div class="empty">진열할 물건이 없다. 재료를 모아 제작해 보자!</div>';
+        refreshPanel(p, `<p class="small">진열할 물건을 고르세요. ${faction() === 'night' ? '<span class="moon">☾ 밤 손님</span>' : '<span class="sun">☀ 낮 손님</span>'}의 취향을 생각해 보자.</p><div class="grid">${grid}</div>`);
+        p.querySelectorAll('.slot').forEach((b) => (b.onclick = () => {
+          pick = b.dataset.k; const { id, q } = G.inv.parse(pick);
+          const L = S.ledger[id], f = faction() === 'twilight' ? 'day' : faction();
+          const good = L && L[f] && L[f].filter((e) => e[1] === 'happy' || e[1] === 'heart').map((e) => e[0]);
+          price = good && good.length ? Math.round(Math.max(...good) * G.QMULT[q]) : G.shop.suggestPrice(id, q);
+          G.audio.sfx('ui'); render();
+        }));
+        return;
+      }
+      const { id, q } = G.inv.parse(pick);
+      refreshPanel(p, `<div class="disp"><div class="det-head">${icon(id, q)}<div><b>${esc(itemName(id, q))}</b><small>보유 ${G.inv.countKey(pick)}개</small></div></div>
+        ${priceEditor(id, q, price)}
+        <div class="btns"><button class="btn primary" data-place>진열하기</button><button class="btn" data-cancel>다른 물건</button></div></div>`);
+      bindPrice(p, id, q);
+      p.querySelector('[data-place]').onclick = () => {
+        if (!S.inv[pick]) return;
+        G.inv.takeKey(pick); S.displays[idx] = { key: pick, price };
+        G.audio.sfx('coin'); closePanel(p);
+        // auto-open next empty pedestal hint
+      };
+      p.querySelector('[data-cancel]').onclick = () => { pick = null; render(); };
+    };
+    function priceEditor(id, q, pr) {
+      const it = G.D.items[id];
+      return `<div class="price"><button data-d="-10">-10</button><button data-d="-1">-1</button><b class="pv">${pr}G</b><button data-d="1">+1</button><button data-d="10">+10</button></div>
+        <p class="small">기본가 ${Math.round(it.value * G.QMULT[q])}G ${q > 1 ? `(품질 ×${G.QMULT[q]})` : ''}</p>
+        <div class="hint">${ledgerLine(id, 'day')}<br>${ledgerLine(id, 'night')}</div>`;
+    }
+    function bindPrice(p) {
+      p.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { price = Math.max(1, price + +b.dataset.d); p.querySelector('.pv').textContent = price + 'G'; G.audio.sfx('blip'); }));
+    }
+    render();
+  }
+
+  // ---------- request board ----------
+  function openBoard() {
+    G.story.refreshBoard();
+    const p = openPanel('board', '의뢰 게시판 — 해와 달의 게시판', '', { cls: 'wide' });
+    const render = () => {
+      const S = G.state;
+      const col = (f) => S.board[f].filter((b) => !b.done).map((b) => {
+        const have = G.inv.count(b.item);
+        const ok = have >= b.n;
+        return `<div class="breq ${f}"><div class="bi">${icon(b.item, 1, b.n)}</div><div class="bt"><b>${esc(G.D.items[b.item].name)} ×${b.n}</b><small>${esc(b.from)} · ${b.expires - S.day + 1}일 남음</small><small>보상 ${b.reward}G · 명성 +${b.rep}</small></div><button class="btn ${ok ? 'primary' : ''}" data-b="${b.uid}" ${ok ? '' : 'disabled'}>${ok ? '납품' : `${have}/${b.n}`}</button></div>`;
+      }).join('') || '<div class="empty">지금은 의뢰가 없다.</div>';
+      refreshPanel(p, `<div class="board"><div><h3 class="sun">☀ 낮의 의뢰</h3>${col('day')}</div><div><h3 class="moon">☾ 밤의 의뢰</h3>${col('night')}</div></div><p class="small center">의뢰는 이틀마다 갱신됩니다. 납품한 물건은 게시판의 마법으로 의뢰인에게 전달된다.</p>`);
+      p.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => {
+        const f = ['day', 'night'].find((ff) => S.board[ff].some((x) => x.uid === b.dataset.b));
+        const q = S.board[f].find((x) => x.uid === b.dataset.b);
+        G.inv.take(q.item, q.n); q.done = true; S.gold += q.reward; G.rep.add(f, q.rep);
+        S.board.done++;
+        G.audio.sfx('buy'); toast(`의뢰 완료! +${q.reward}G`, 'good');
+        render();
+      }));
+    };
+    render();
+  }
+
+  // ---------- quest log ----------
+  function openQuest() {
+    const S = G.state;
+    const act = G.story.activeRequests().map((r) => {
+      const n = G.D.npcs[r.npc];
+      const needs = r.special ? '<small>특별 의뢰 — 편지를 전하자</small>' : Object.entries(r.need).map(([k, v]) => `<span class="need-s ${G.inv.count(k) >= v ? 'ok' : 'no'}">${icon(k)}${G.inv.count(k)}/${v}</span>`).join('');
+      return `<div class="qreq"><img class="mini-port" src="${G.story.portrait(r.npc)}"><div><b>${esc(r.title)}</b><small>${esc(n.name)} (${n.faction === 'day' ? '낮' : '밤'}에 방문)</small><div class="needs-s">${needs}</div></div></div>`;
+    }).join('') || '<div class="empty">진행 중인 의뢰가 없다.</div>';
+    const npcs = Object.entries(G.D.npcs).map(([id, n]) => {
+      if (!S.met[id]) return `<div class="npc unk"><span class="mini-port q">?</span><div><b>???</b><small>${n.faction === 'day' ? '☀ 낮의 손님' : '☾ 밤의 손님'}</small></div></div>`;
+      const a = G.story.aff(id);
+      const hearts = '♥'.repeat(Math.ceil(a / 2)) + '♡'.repeat(5 - Math.ceil(a / 2));
+      return `<div class="npc"><img class="mini-port" src="${G.story.portrait(id)}"><div><b>${esc(n.name)}</b> <small>${esc(n.title)}</small><span class="hearts">${hearts}</span></div></div>`;
+    }).join('');
+    openPanel('quest', '일지', `<div class="quest"><div><h3>메인 목표</h3><p class="mainq">${esc(G.story.objective())}</p><h3>진행 중인 의뢰</h3>${act}</div><div><h3>인연</h3><div class="npcs">${npcs}</div>
+      <h3>상점</h3><p>등급: <b>${G.D.ranks[G.rep.rank()].name}</b></p><p><span class="sun">☀ 낮의 명성 ${Math.floor(S.rep.day)}</span> · <span class="moon">☾ 밤의 명성 ${Math.floor(S.rep.night)}</span></p><p class="small">오늘의 소식: ${esc(G.D.trends[S.trend].text)}</p></div></div>`, { cls: 'wide' });
+  }
+
+  // ---------- ledger ----------
+  function openLedger() {
+    const S = G.state;
+    const ids = Object.keys(G.D.items).filter((id) => G.D.items[id].cat !== 'mat' && G.D.items[id].cat !== 'quest' && (S.ledger[id] || S.crafted[id]));
+    const rows = ids.map((id) => `<div class="lrow">${icon(id)}<div><b>${esc(G.D.items[id].name)}</b> <small>기본가 ${G.D.items[id].value}G</small><div class="hint">${ledgerLine(id, 'day')}<br>${ledgerLine(id, 'night')}</div></div></div>`).join('') || '<div class="empty">아직 기록이 없다. 물건을 진열하면 손님 반응이 자동으로 기록된다.</div>';
+    openPanel('ledger', '상점 장부 — 손님 반응 기록', `<p class="small">${bubble('heart')}너무 싸다 ${bubble('happy')}적당하다 ${bubble('meh')}조금 비싸다 ${bubble('angry')}바가지! (가격은 ★1 기준)</p><div class="ledger">${rows}</div>`, { cls: 'wide' });
+  }
+
+  // ---------- NPC dialogue (inside dialog box) ----------
+  async function npcDialog(id, onClose) {
+    const S = G.state, n = G.D.npcs[id];
+    G.cutscene.active = true;
+    if (!S.met[id] || S.flags['visit_' + id]) {
+      if (!S.met[id]) await G.story.meet(id);
+      S.flags['visit_' + id] = false;
+    }
+    let first = true;
+    for (;;) {
+      const tier = G.story.aff(id) >= 8 ? 2 : G.story.aff(id) >= 4 ? 1 : 0;
+      const greet = first ? n.talk[tier][Math.floor(Math.random() * n.talk[tier].length)] : '또 할 이야기가 있어?';
+      first = false;
+      const avail = G.story.availableRequest(id);
+      const deliverable = G.story.activeRequests(id).filter(G.story.canDeliver);
+      const opts = [];
+      opts.push({ k: 'talk', label: S.talked && S.talked[id] === S.day ? '대화하기' : '대화하기 (호감도↑)' });
+      opts.push({ k: 'gift', label: S.gifted && S.gifted[id] === S.day ? '선물하기 (오늘은 이미 줬다)' : '선물하기', disabled: S.gifted && S.gifted[id] === S.day });
+      if (id === 'bram' && G.inv.count('letter_varg')) opts.push({ k: 'letter', label: '✉ 바르그의 편지를 전한다' });
+      if (id === 'varg' && G.inv.count('letter_bram')) opts.push({ k: 'letter', label: '✉ 브람의 답장을 전한다' });
+      for (const r of deliverable) opts.push({ k: 'deliver', r, label: `✔ 의뢰 전달: ${r.title}` });
+      if (avail) opts.push({ k: 'offer', r: avail, label: `❗ 새 의뢰: ${avail.title}` });
+      opts.push({ k: 'bye', label: '작별 인사' });
+      await G.ui.say(id, G.story.fmt(greet));
+      const pickI = await new Promise((res) => choice(`${n.name} (${n.title}) — 호감도 ${'♥'.repeat(Math.ceil(G.story.aff(id) / 2))}`, opts.map((o, i) => ({ label: o.label, disabled: o.disabled, fn: () => res(i) })), true));
+      const o = opts[pickI];
+      if (o.k === 'bye') break;
+      if (o.k === 'talk') {
+        const lines = n.talk[tier];
+        await G.ui.say(id, G.story.fmt(lines[Math.floor(Math.random() * lines.length)]));
+        S.talked = S.talked || {};
+        if (S.talked[id] !== S.day) { S.talked[id] = S.day; G.story.addAff(id, 1); G.audio.sfx('heart'); toast(`${n.name}의 호감도가 올랐다.`, 'good'); }
+      } else if (o.k === 'gift') {
+        hideDialog();
+        const key = await pickItem(`${n.name}에게 줄 선물`, (it) => it.cat !== 'quest');
+        if (key) {
+          const { id: gid } = G.inv.parse(key);
+          G.inv.takeKey(key);
+          S.gifted = S.gifted || {}; S.gifted[id] = S.day;
+          const lv = n.gifts.love.includes(gid) ? 3 : n.gifts.like.includes(gid) ? 2 : 1;
+          G.story.addAff(id, lv);
+          G.audio.sfx('heart');
+          await G.ui.say(id, lv === 3 ? '이건...! 내가 제일 좋아하는 거야! 정말 고마워!' : lv === 2 ? '오, 이거 좋아해. 고마워!' : '...선물? 고마워. 마음만은 확실히 받았어.');
+        }
+      } else if (o.k === 'letter') {
+        await G.story.letterScene(id);
+      } else if (o.k === 'deliver') {
+        await G.story.deliver(o.r);
+      } else if (o.k === 'offer') {
+        for (const t of o.r.offer) await G.ui.say(id, G.story.fmt(t));
+        const ok = await new Promise((res) => choice(`의뢰: 「${o.r.title}」 ${o.r.special ? '' : '— ' + Object.entries(o.r.need).map(([k, v]) => `${G.D.items[k].name}×${v}`).join(', ')}${o.r.reward.gold ? ` · 보상 ${o.r.reward.gold}G` : ''}`, [{ label: '맡겨 주세요!', fn: () => res(true) }, { label: '조금 생각해 볼게요', fn: () => res(false) }], true));
+        if (ok) { G.story.accept(o.r); await G.ui.say(id, '고마워! 기다리고 있을게.'); }
+      }
+    }
+    hideDialog();
+    G.cutscene.active = false;
+    G.input.clear();
+    onClose && onClose();
+  }
+  function pickItem(title, filter) {
+    return new Promise((res) => {
+      let done = false;
+      const p = openPanel('pick', title, '', { cls: 'wide', onClose: () => { if (!done) res(null); } });
+      const list = G.inv.list(filter);
+      refreshPanel(p, `<div class="grid">${list.map((e) => `<button class="slot" data-k="${e.key}" title="${esc(itemName(e.id, e.q))}">${icon(e.id, e.q, e.n)}</button>`).join('') || '<div class="empty">줄 수 있는 것이 없다.</div>'}</div>`);
+      p.querySelectorAll('.slot').forEach((b) => (b.onclick = () => { done = true; closePanel(p); res(b.dataset.k); }));
+    });
+  }
+
+  // ---------- floor select ----------
+  function floorSelect(kind, onPick) {
+    const S = G.state;
+    const deep = S.deepest[kind];
+    const cps = kind === 'mine' ? [1, 3, 5] : [1, 6];
+    const opts = cps.filter((f) => f === 1 || deep >= f).map((f) => ({ label: `${f}층부터 시작`, fn: () => onPick(f) }));
+    opts.push({ label: '그만둔다', fn: () => {} });
+    choice(kind === 'mine' ? `수정 광산 (최고 도달: ${deep}층) — 어디로 내려갈까?` : `균열 유적 (최고 도달: ${deep}층) — 어디로 내려갈까?`, opts);
+  }
+
+  // ---------- summaries ----------
+  function shopSummary(s, reason) {
+    const p = openPanel('summary', '영업 종료', `<div class="sum">${reason ? `<p>${esc(reason)}</p>` : ''}<div class="sum-row"><span>판매</span><b>${s.sold}개</b></div><div class="sum-row"><span>매출</span><b class="gold">${s.earned.toLocaleString()} G</b></div><div class="sum-row"><span>명성</span><b>${s.rep >= 0 ? '+' : ''}${s.rep.toFixed(1)}</b></div><button class="btn primary" data-ok>확인</button></div>`);
+    p.querySelector('[data-ok]').onclick = () => closePanel(p);
+  }
+  function daySummary(d) {
+    return new Promise((res) => {
+      const S = G.state;
+      const tr = G.D.trends[S.trend];
+      const p = openPanel('sleep', `${d.day}일차 결산`, `<div class="sum"><div class="sum-row"><span>오늘의 매출</span><b class="gold">${d.earned.toLocaleString()} G</b></div><div class="sum-row"><span>판매한 물건</span><b>${d.sold}개</b></div><div class="sum-row"><span>명성 변화</span><b>${d.rep >= 0 ? '+' : ''}${d.rep.toFixed(1)}</b></div>
+        <hr><p class="news"><b>📰 내일의 소식</b><br>${esc(tr.text)}</p>${S.weather === 'rain' ? '<p class="small">🌧 내일은 비 예보. 손님이 조금 줄어든다.</p>' : ''}<button class="btn primary" data-ok>다음 날로</button></div>`, { onClose: res });
+      p.querySelector('[data-ok]').onclick = () => closePanel(p);
+    });
+  }
+
+  // ---------- pause / settings ----------
+  function pauseMenu() {
+    const p = openPanel('menu', '메뉴', `<div class="menu">
+      <button class="btn primary" data-a="resume">계속하기</button>
+      <button class="btn" data-a="save">저장하기</button>
+      <button class="btn" data-a="settings">설정</button>
+      <button class="btn" data-a="help">조작법 · 도움말</button>
+      <button class="btn" data-a="title">타이틀로</button></div>`);
+    p.querySelector('[data-a=resume]').onclick = () => closePanel(p);
+    p.querySelector('[data-a=save]').onclick = () => { if (G.saveGame()) toast('저장했습니다. (불러오면 가게에서 시작합니다)', 'good'); closePanel(p); };
+    p.querySelector('[data-a=settings]').onclick = () => settings();
+    p.querySelector('[data-a=help]').onclick = () => help();
+    p.querySelector('[data-a=title]').onclick = () => { closeAll(); G.game.toTitle(); };
+  }
+  function settings() {
+    const p = openPanel('settings', '설정', `<div class="settings"><label>배경음악 <input type="range" min="0" max="1" step="0.05" value="${G.audio.vol.music}" data-v="music"></label><label>효과음 <input type="range" min="0" max="1" step="0.05" value="${G.audio.vol.sfx}" data-v="sfx"></label><label><input type="checkbox" data-full> 전체 화면</label></div>`);
+    p.querySelectorAll('[data-v]').forEach((i) => (i.oninput = () => { G.audio.setVol(i.dataset.v, +i.value); if (i.dataset.v === 'sfx') G.audio.sfx('coin'); }));
+    const f = p.querySelector('[data-full]'); f.checked = !!document.fullscreenElement;
+    f.onchange = () => { if (f.checked) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen && document.exitFullscreen(); };
+  }
+  function help() {
+    openPanel('help', '조작법 · 도움말', `<div class="help"><div><h3>조작</h3><p>이동 <kbd>WASD</kbd>/<kbd>방향키</kbd></p><p>채집 · 공격 <kbd>Space</kbd>/<kbd>J</kbd></p><p>상호작용 · 대화 <kbd>E</kbd></p><p>구르기 (무적) <kbd>Shift</kbd>/<kbd>K</kbd></p><p>가방 <kbd>I</kbd> · 일지 <kbd>Q</kbd> · 장부 <kbd>L</kbd></p><p>회복 아이템 사용 <kbd>R</kbd> · 메뉴 <kbd>Esc</kbd></p><p>게임패드 지원 (A 행동 · B 구르기 · X 상호작용)</p></div>
+      <div><h3>상점 운영</h3><p>• 진열대에 물건과 가격을 정해 올려 두고, 계산대에서 장사를 연다.</p><p>• <span class="sun">낮(08~18시)</span>엔 인간, <span class="moon">밤(20~02시)</span>엔 마족 손님이 온다. 같은 물건도 취향에 따라 값어치가 다르다!</p><p>• 손님 머리 위 반응으로 가격이 적절한지 알 수 있다. 장부(L)에 기록된다.</p><p>• 계산대에 줄 선 손님은 E로 계산해 주자. 너무 기다리게 하면 화를 낸다.</p><p>• 밤엔 임프 도둑이 나타난다. 붙잡자!</p><p>• 새벽 2시 전에 침대에서 자야 한다.</p></div></div>`, { cls: 'wide' });
+  }
+
+  // ---------- title & new game ----------
+  function title() {
+    showHUD(false);
+    closeAll(); hideDialog();
+    const has = G.hasSave();
+    const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
+      <div class="t-menu"><button class="btn primary" data-a="new">새로운 이야기</button>${has ? '<button class="btn" data-a="cont">이어하기</button>' : ''}<button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.0 · 마우스/키보드/게임패드</div>`);
+    root.appendChild(o);
+    overlayBusy++;
+    o.querySelector('[data-a=new]').onclick = () => {
+      G.audio.init();
+      if (has && !confirm('저장된 진행 상황을 지우고 새로 시작할까요?')) return;
+      nameInput((name) => { o.remove(); overlayBusy--; G.game.newGame(name); });
+    };
+    const c = o.querySelector('[data-a=cont]');
+    if (c) c.onclick = () => { G.audio.init(); o.remove(); overlayBusy--; G.game.continueGame(); };
+    o.querySelector('[data-a=set]').onclick = () => { G.audio.init(); settings(); };
+  }
+  function nameInput(cb) {
+    const p = openPanel('name', '상점 주인의 이름', `<div class="namein"><p>할머니의 가게를 물려받을 당신의 이름은?</p><input type="text" maxlength="8" value="리오" id="nm"><button class="btn primary">시작하기</button></div>`);
+    const inp = p.querySelector('#nm'); inp.focus(); inp.select();
+    p.querySelector('.primary').onclick = () => { const v = inp.value.trim() || '리오'; closePanel(p); cb(v); };
+  }
+
+  // ---------- touch controls ----------
+  function setupTouch() {
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouch) return;
+    const t = $('#touch');
+    t.classList.remove('hidden');
+    const stick = $('#t-stick'), knob = stick.querySelector('i');
+    let sid = null, cx = 0, cy = 0;
+    stick.addEventListener('pointerdown', (e) => { sid = e.pointerId; const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; stick.setPointerCapture(sid); mv(e); });
+    const mv = (e) => {
+      if (e.pointerId !== sid) return;
+      const dx = e.clientX - cx, dy = e.clientY - cy; const V = G.input.virtual;
+      V.left = dx < -12; V.right = dx > 12; V.up = dy < -12; V.down = dy > 12;
+      knob.style.transform = `translate(${G.U.clamp(dx, -30, 30)}px, ${G.U.clamp(dy, -30, 30)}px)`;
+    };
+    stick.addEventListener('pointermove', mv);
+    const end = () => { sid = null; const V = G.input.virtual; V.left = V.right = V.up = V.down = false; knob.style.transform = ''; };
+    stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+    t.querySelectorAll('[data-a]').forEach((b) => {
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); G.audio.init(); const a = b.dataset.a; G.input.virtualPressed[a] = true; if (dialogOpen && (a === 'action' || a === 'interact')) advance(); });
+    });
+  }
+
+  return {
+    init, layout, blocking, showHUD, updateHUD, hint, toast, pickupToast, banner, questUpdate, say, hideDialog, choice, fade, bigTitle, letter, credits,
+    openPanel, closePanel, closeTop, closeAll, openBag, openCraft, openDisplay, openBoard, openQuest, openLedger, npcDialog, floorSelect, shopSummary, daySummary,
+    pauseMenu, title, quickHeal, icon, iconURL, get panelCount() { return panels.length; }, get dialogOpen() { return dialogOpen; },
+  };
+})();

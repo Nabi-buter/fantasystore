@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Fantasy Store — 황혼상점</title>
+  <meta name="description" content="낮에는 용사에게, 밤에는 마왕의 백성에게. 판타지 세계의 경계에서 상점을 운영하는 픽셀 아트 경영 RPG.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="ui"></div>
+  <noscript>이 게임을 하려면 JavaScript가 필요합니다.</noscript>
+  <script src="src/core.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/gfx.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/state.js"></script>
+  <script src="src/maps.js"></script>
+  <script src="src/entities.js"></script>
+  <script src="src/shop.js"></script>
+  <script src="src/story.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/game.js"></script>
+  <script>
+    (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('12px Galmuri11'), document.fonts.load('bold 12px Galmuri11')]).catch(() => {}) : Promise.resolve())
+      .then(() => G.game.boot());
+  </script>
+</body>
+</html>

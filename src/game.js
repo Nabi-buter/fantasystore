@@ -98,6 +98,16 @@ G.game = (function () {
       }
       return cache.forest;
     }
+    if (id === 'marsh') {
+      const key = S.day + (G.time.isNightSide() ? 'n' : 'd');
+      if (!cache.marsh || cache.marshKey !== key) {
+        const old = cache.marsh && cache.marshKey && cache.marshKey.slice(0, -1) === String(S.day) ? cache.marsh : null;
+        cache.marsh = G.maps.buildMarsh(S.day);
+        if (old) { cache.marsh.objects = old.objects; cache.marsh.ground = old.ground; cache.marsh.tiles = old.tiles; cache.marsh.water = old.water; cache.marsh.lights = old.lights; }
+        cache.marshKey = key;
+      }
+      return cache.marsh;
+    }
     return null;
   }
   function rebuildShop() {
@@ -108,7 +118,12 @@ G.game = (function () {
   function setMap(m, x, y, keepPlayer) {
     const Wd = G.world;
     Wd.map = m;
-    if (!m.enemies) m.enemies = (m.enemiesInit || []).map((e) => G.ent.makeEnemy(e.type, e.x, e.y));
+    if (!m.enemies) m.enemies = (m.enemiesInit || []).map((e) => {
+      const o = G.ent.makeEnemy(e.type, e.x, e.y);
+      const k = (e.elite ? 1.5 : 1) * (e.scale || 1);
+      if (k !== 1) { o.maxHp = o.hp = Math.round(o.maxHp * k); o.elite = !!e.elite; o.dmgBonus = e.dmgBonus || 0; }
+      return o;
+    });
     Wd.enemies = m.enemies;
     Wd.drops = []; Wd.particles = []; Wd.projectiles = []; Wd.floaters = [];
     Wd.actors = Wd.actors.filter((a) => a.customer && m.type === 'shop');
@@ -136,18 +151,18 @@ G.game = (function () {
   }
   function enterDungeon(kind, floor) {
     const S = G.state;
-    if (kind === 'ruins' && floor === 10 && !G.inv.count('twilight_lantern')) {
+    if (kind === 'ruins' && floor === 10 && !G.inv.count('twilight_lantern') && !S.flags.boss2) {
       G.ui.toast('균열의 장막이 너무 짙다… 「황혼의 등불」이 있어야 나아갈 수 있다.', 'warn'); return;
     }
     S.visits++;
     const m = kind === 'mine' ? G.maps.buildMine(floor) : G.maps.buildRuins(floor);
     S.deepest[kind] = Math.max(S.deepest[kind], floor);
     changeMap(m);
-    if (m.bossFloor) setTimeout(() => G.ui.banner(floor === 5 ? '그림자 기사' : '균열의 심장', floor === 5 ? '30년 전의 망령' : '모든 그림자의 근원'), 800);
+    if (m.bossFloor) setTimeout(() => G.ui.banner(floor === 5 ? '그림자 기사' : floor === 10 ? '균열의 심장' : '잔향의 기사', floor === 5 ? '30년 전의 망령' : floor === 10 ? '모든 그림자의 근원' : `균열의 잔향 ${floor}층`), 800);
   }
   function revealLadder() {
     const m = G.world.map;
-    if (m.ladderAt && m.floor < 10) {
+    if (m.ladderAt && (m.floor < 10 || (m.floor > 10 && m.floor < 20))) {
       G.maps.addProp(m, 'ladder', m.ladderAt.x, m.ladderAt.y, { flat: true, interact: 'downstairs', label: `${m.floor + 1}층으로 내려가기` });
       G.ent.burst(m.ladderAt.x, m.ladderAt.y - 8, ['#c070ff', '#ffffff'], 20);
     }
@@ -190,7 +205,9 @@ G.game = (function () {
     const r = U.rng(S.day * 7919);
     S.trend = r.int(0, G.D.trends.length - 1);
     S.weather = r() < 0.22 ? 'rain' : 'clear';
-    delete cache.forest;
+    S.event = G.D.eventOf(S.day);
+    if (S.event === 'meteor') S.weather = 'clear';
+    delete cache.forest; delete cache.marsh;
     G.story.refreshBoard();
     G.world.actors = [];
     setMap(getMap('shop'), 32, 104);
@@ -257,6 +274,7 @@ G.game = (function () {
       const d = U.dist(fx, fy, cx, cy);
       if (d < bd) { bd = d; best = o; }
     }
+    if (!best && G.ext) { const f = G.ext.fishFocus(fx, fy); if (f) best = f; }
     if (G.world.moka) { const k = G.world.moka; const d = U.dist(fx, fy, k.x, k.y - 6); if (d < 18 && d < bd) best = { interact: 'moka', label: '모카' }; }
     return best;
   }
@@ -302,10 +320,12 @@ G.game = (function () {
       case 'downstairs': {
         const m = G.world.map;
         const kind = m.type;
-        if (kind === 'ruins' && m.floor + 1 === 10 && !G.inv.count('twilight_lantern')) { G.ui.toast('아래에서 거대한 기운이 느껴진다… 「황혼의 등불」 없이는 갈 수 없다.', 'warn'); return; }
+        if (kind === 'ruins' && m.floor + 1 === 10 && !G.inv.count('twilight_lantern') && !S.flags.boss2) { G.ui.toast('아래에서 거대한 기운이 느껴진다… 「황혼의 등불」 없이는 갈 수 없다.', 'warn'); return; }
         return enterDungeon(kind, m.floor + 1);
       }
       case 'lootchest': return openChest(o);
+      case 'fish': return G.ext.fish();
+      case 'toto': return G.ext.talkToto();
     }
   }
   function counterAction() {
@@ -351,7 +371,7 @@ G.game = (function () {
     const gold = 20 + lv * r.int(8, 18);
     G.state.gold += gold;
     G.ent.floatNum(o.x, o.y - 20, '+' + gold + 'G', '#ffe060');
-    const pool = lv < 3 ? ['herb', 'jelly', 'iron', 'mushroom', 'potion'] : lv < 6 ? ['iron', 'crystal', 'gold', 'potion', 'manapotion'] : ['crystal', 'gold', 'rift_shard', 'shadow', 'golem_core', 'manapotion'];
+    const pool = lv < 3 ? ['herb', 'jelly', 'iron', 'mushroom', 'potion'] : lv < 6 ? ['iron', 'crystal', 'gold', 'potion', 'manapotion'] : lv < 14 ? ['crystal', 'gold', 'rift_shard', 'shadow', 'golem_core', 'manapotion'] : ['rift_shard', 'golem_core', 'star_shard', 'gold', 'lotus_elixir', 'wisp_ember'];
     G.ent.spawnDrop(r.pick(pool), r.int(1, 2), o.x, o.y - 8);
     G.ent.spawnDrop(r.pick(pool), 1, o.x, o.y - 8);
     G.ent.burst(o.x, o.y - 10, ['#f0c840', '#ffffff'], 12);
@@ -363,6 +383,11 @@ G.game = (function () {
       if (p.x < e.x || p.x > e.x + e.w || p.y < e.y || p.y > e.y + e.h) continue;
       const push = () => { const d = { up: [0, 8], down: [0, -8], left: [8, 0], right: [-8, 0] }[e.dir] || [0, 8]; p.x += d[0]; p.y += d[1]; };
       if (G.story.raidActive && G.story.raidActive()) { push(); G.ui.toast('그림자들이 가게를 노리고 있다! 지금은 자리를 비울 수 없다.', 'warn'); return; }
+      if (e.gate === 'marsh') {
+        if (!G.state.flags.marsh_open) { push(); G.ui.toast('↑ 녹턴 방면 — 짙은 안개와 늪. 길을 아는 이가 없으면 위험하다.', 'warn'); return; }
+        changeMap(e.to, e.tx, e.ty);
+        return;
+      }
       if (e.gate === 'mine') {
         push();
         if (!G.state.flags.mine_open) { G.ui.toast('낙석이 입구를 막고 있다. 곡괭이가 있으면 치울 수 있을 것 같다.', 'warn'); return; }
@@ -420,6 +445,7 @@ G.game = (function () {
       for (const o of Wd.map.objects) if (o.shake > 0) o.shake -= dt;
       checkExits();
       G.story.tick(dt);
+      G.ext.tick(dt);
       // safe-zone regen
       regenT += dt;
       if (regenT > 8) { regenT = 0; if ((Wd.map.type === 'shop' || Wd.map.type === 'crossroads') && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + 1); }
@@ -540,7 +566,7 @@ G.game = (function () {
     // boss bar
     ctx.restore();
     drawWeather(m);
-    const boss = Wd.enemies.find((e) => e.d.boss && e.alive);
+    const boss = Wd.enemies.find((e) => e.d.boss && e.alive && (e.d.ai !== 'toad' || e.state !== 'idle'));
     if (boss && mode === 'play') {
       ctx.fillStyle = '#1b1424'; ctx.fillRect(W / 2 - 81, H - 14, 162, 7);
       ctx.fillStyle = '#4a1a3e'; ctx.fillRect(W / 2 - 80, H - 13, 160, 5);
@@ -758,7 +784,7 @@ G.game = (function () {
     for (const L of m.lights) { if (L.node && !L.node.alive) continue; lights.push(L); }
     if (m.type === 'crossroads' && G.time.isNightSide()) for (const [wx, wy] of m.shopWindows) lights.push({ x: wx + 9, y: wy + 8, r: 34, col: '#ffc070', flick: 1 });
     for (const o of m.objects) if (o.kind === 'node' && o.alive && o.type === 'moonflower' && G.maps.isNight()) lights.push({ x: o.x, y: o.y - 8, r: 16, col: '#a8c0ff' });
-    for (const e of G.world.enemies) if (e.type.startsWith('shade') || e.type === 'rift_heart') lights.push({ x: e.x, y: e.y - 10, r: e.d.boss ? 60 : 18, col: '#c040e0' });
+    for (const e of G.world.enemies) { if (e.type.startsWith('shade') || e.type === 'rift_heart') lights.push({ x: e.x, y: e.y - 10, r: e.d.boss ? 60 : 18, col: '#c040e0' }); else if (e.d.glow) lights.push({ x: e.x, y: e.y - 16, r: 22, col: e.d.glow, flick: 1 }); }
     for (const b of G.world.projectiles) lights.push({ x: b.x, y: b.y, r: 12, col: b.col });
     for (const L of lights) {
       const fl = L.flick ? Math.sin(time * 9 + L.x) * 1.5 + Math.sin(time * 23 + L.y) * 1 : 0;

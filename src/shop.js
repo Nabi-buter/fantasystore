@@ -20,6 +20,17 @@ G.shop = (function () {
     if ((tr.faction === faction || faction === 'twilight') && tr.cat === it.cat) return tr.mult;
     return 1;
   }
+  // calendar event bonus
+  function eventMult(it, faction) {
+    const ev = G.D.events[G.state.event];
+    if (!ev || !ev.faction || (ev.faction !== faction && faction !== 'twilight')) return 1;
+    if (ev.cats && !ev.cats.includes(it.cat)) return 1;
+    return ev.mult;
+  }
+  function eventRate(faction) {
+    const ev = G.D.events[G.state.event];
+    return ev && ev.faction === faction ? ev.rate : 1;
+  }
   function tasteOf(it, faction) {
     if (faction === 'twilight') return Math.max(it.taste.day, it.taste.night) * 1.1;
     return it.taste[faction];
@@ -27,7 +38,7 @@ G.shop = (function () {
   // fair value a customer of this faction/type would pay
   function fairValue(id, q, faction, ctype) {
     const it = G.D.items[id];
-    let v = it.value * tasteOf(it, faction) * G.QMULT[q] * trendMult(it, faction);
+    let v = it.value * tasteOf(it, faction) * G.QMULT[q] * trendMult(it, faction) * eventMult(it, faction);
     if (ctype && ctype.likes.includes(it.cat)) v *= 1.12;
     if (it.cat === 'food' && G.state.upgrades.fireplace) v *= 1.1;
     return v;
@@ -201,7 +212,7 @@ G.shop = (function () {
     const maxC = 3 + Math.min(4, rank) + (S.upgrades.sign ? 1 : 0);
     const active = s.customers.filter((c) => !c.named).length;
     if (s.spawnT <= 0) {
-      const rate = 1 + rank * 0.18 + (S.upgrades.sign ? 0.2 : 0) + (S.upgrades.bell ? 0.1 : 0) - (S.weather === 'rain' ? 0.25 : 0);
+      const rate = (1 + rank * 0.18 + (S.upgrades.sign ? 0.2 : 0) + (S.upgrades.bell ? 0.1 : 0) - (S.weather === 'rain' ? 0.25 : 0)) * eventRate(s.faction);
       s.spawnT = (5 + Math.random() * 5) / rate;
       if (active < maxC && (displayedSlots().length > 0 || Math.random() < 0.3)) spawnCustomer();
     }

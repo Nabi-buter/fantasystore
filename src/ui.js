@@ -112,7 +112,7 @@ G.ui = (function () {
     $('#h-phase').textContent = PHASE[G.time.phase()];
     $('#h-time').textContent = G.U.fmtTime(S.time);
     $('#h-gold').textContent = `${S.gold.toLocaleString()} G`;
-    $('#h-weather').textContent = S.weather === 'rain' ? '🌧 비' : '';
+    { const ev = G.D.events[S.event]; $('#h-weather').textContent = (S.weather === 'rain' ? '🌧 비 ' : '') + (ev ? ev.icon + ' ' + ev.name : ''); }
     const sh = G.shop.session;
     $('#h-open').innerHTML = sh ? `<span class="open ${sh.faction}">● 영업 중</span>` : '';
     $('#h-hp').style.width = (S.hp / S.maxHp) * 100 + '%';
@@ -431,7 +431,7 @@ G.ui = (function () {
       S.tools[r.tool[0]] = r.tool[1];
       G.audio.sfx('levelup'); banner('도구 제작!', r.name);
     } else {
-      G.inv.add(r.out, 1, q);
+      G.inv.add(r.out, r.n || 1, q);
       S.crafted[r.out] = (S.crafted[r.out] || 0) + 1;
       S.stats.crafted++;
       if (!silent) { G.audio.sfx(q === 3 ? 'perfect' : q === 2 ? 'good' : 'craft'); toast(`${itemName(r.out, q)} 완성!`, 'good'); }
@@ -558,17 +558,18 @@ G.ui = (function () {
     const S = G.state;
     const act = G.story.activeRequests().map((r) => {
       const n = G.D.npcs[r.npc];
-      const needs = r.special ? '<small>특별 의뢰 — 편지를 전하자</small>' : Object.entries(r.need).map(([k, v]) => `<span class="need-s ${G.inv.count(k) >= v ? 'ok' : 'no'}">${icon(k)}${G.inv.count(k)}/${v}</span>`).join('');
-      return `<div class="qreq"><img class="mini-port" src="${G.story.portrait(r.npc)}"><div><b>${esc(r.title)}</b><small>${esc(n.name)} (${n.faction === 'day' ? '낮' : '밤'}에 방문)</small><div class="needs-s">${needs}</div></div></div>`;
+      const needs = r.special === 'flag' ? `<small>${S.flags[r.needFlag] ? '✔ 완료 — 의뢰인에게 알리자' : '특별 의뢰 — 직접 해결하자'}</small>` : r.special ? '<small>특별 의뢰 — 편지를 전하자</small>' : Object.entries(r.need).map(([k, v]) => `<span class="need-s ${G.inv.count(k) >= v ? 'ok' : 'no'}">${icon(k)}${G.inv.count(k)}/${v}</span>`).join('');
+      return `<div class="qreq"><img class="mini-port" src="${G.story.portrait(r.npc)}"><div><b>${esc(r.title)}</b><small>${esc(n.name)} (${n.faction === 'day' ? '낮에 방문' : n.faction === 'night' ? '밤에 방문' : '장날 갈림길 노점'})</small><div class="needs-s">${needs}</div></div></div>`;
     }).join('') || '<div class="empty">진행 중인 의뢰가 없다.</div>';
     const npcs = Object.entries(G.D.npcs).map(([id, n]) => {
-      if (!S.met[id]) return `<div class="npc unk"><span class="mini-port q">?</span><div><b>???</b><small>${n.faction === 'day' ? '☀ 낮의 손님' : '☾ 밤의 손님'}</small></div></div>`;
+      if (!S.met[id]) return `<div class="npc unk"><span class="mini-port q">?</span><div><b>???</b><small>${n.faction === 'day' ? '☀ 낮의 손님' : n.faction === 'night' ? '☾ 밤의 손님' : '⚖ 떠돌이 손님'}</small></div></div>`;
       const a = G.story.aff(id);
       const hearts = '♥'.repeat(Math.ceil(a / 2)) + '♡'.repeat(5 - Math.ceil(a / 2));
       return `<div class="npc"><img class="mini-port" src="${G.story.portrait(id)}"><div><b>${esc(n.name)}</b> <small>${esc(n.title)}</small><span class="hearts">${hearts}</span></div></div>`;
     }).join('');
     openPanel('quest', '일지', `<div class="quest"><div><h3>메인 목표</h3><p class="mainq">${esc(G.story.objective())}</p><h3>진행 중인 의뢰</h3>${act}</div><div><h3>인연</h3><div class="npcs">${npcs}</div>
-      <h3>상점</h3><p>등급: <b>${G.D.ranks[G.rep.rank()].name}</b></p><p><span class="sun">☀ 낮의 명성 ${Math.floor(S.rep.day)}</span> · <span class="moon">☾ 밤의 명성 ${Math.floor(S.rep.night)}</span></p><p class="small">오늘의 소식: ${esc(G.D.trends[S.trend].text)}</p></div></div>`, { cls: 'wide' });
+      <h3>상점</h3><p>등급: <b>${G.D.ranks[G.rep.rank()].name}</b></p><p><span class="sun">☀ 낮의 명성 ${Math.floor(S.rep.day)}</span> · <span class="moon">☾ 밤의 명성 ${Math.floor(S.rep.night)}</span></p><p class="small">오늘의 소식: ${esc(G.D.trends[S.trend].text)}</p>${G.D.events[S.event] ? `<p class="small">${G.D.events[S.event].icon} 오늘의 행사: <b>${esc(G.D.events[S.event].name)}</b> — ${esc(G.D.events[S.event].desc)}</p>` : ''}
+      ${S.tools.rod ? `<h3>낚시 도감 (${Object.keys(S.fishLog || {}).filter((k) => k !== 'oldboot').length}/7)</h3><div class="needs-s">${['minnow', 'catfish', 'crab', 'eel', 'moontrout', 'ghostfish', 'goldcarp'].map((k) => (S.fishLog || {})[k] ? `<span class="need-s ok" title="${esc(G.D.items[k].name)}">${icon(k)}${S.fishLog[k]}</span>` : '<span class="need-s no">?</span>').join('')}</div>` : ''}</div></div>`, { cls: 'wide' });
   }
 
   // ---------- ledger ----------
@@ -595,6 +596,7 @@ G.ui = (function () {
       const avail = G.story.availableRequest(id);
       const deliverable = G.story.activeRequests(id).filter(G.story.canDeliver);
       const opts = [];
+      if (n.faction === 'peddler') opts.push({ k: 'trade', label: '🛒 거래하기' });
       opts.push({ k: 'talk', label: S.talked && S.talked[id] === S.day ? '대화하기' : '대화하기 (호감도↑)' });
       opts.push({ k: 'gift', label: S.gifted && S.gifted[id] === S.day ? '선물하기 (오늘은 이미 줬다)' : '선물하기', disabled: S.gifted && S.gifted[id] === S.day });
       if (id === 'bram' && G.inv.count('letter_varg')) opts.push({ k: 'letter', label: '✉ 바르그의 편지를 전한다' });
@@ -623,6 +625,9 @@ G.ui = (function () {
           G.audio.sfx('heart');
           await G.ui.say(id, lv === 3 ? '이건...! 내가 제일 좋아하는 거야! 정말 고마워!' : lv === 2 ? '오, 이거 좋아해. 고마워!' : '...선물? 고마워. 마음만은 확실히 받았어.');
         }
+      } else if (o.k === 'trade') {
+        hideDialog();
+        await G.ext.openTrade();
       } else if (o.k === 'letter') {
         await G.story.letterScene(id);
       } else if (o.k === 'deliver') {
@@ -652,7 +657,7 @@ G.ui = (function () {
   function floorSelect(kind, onPick) {
     const S = G.state;
     const deep = S.deepest[kind];
-    const cps = kind === 'mine' ? [1, 3, 5] : [1, 6];
+    const cps = kind === 'mine' ? [1, 3, 5] : S.flags.ending_done ? [1, 6, 11, 16] : [1, 6];
     const opts = cps.filter((f) => f === 1 || deep >= f).map((f) => ({ label: `${f}층부터 시작`, fn: () => onPick(f) }));
     opts.push({ label: '그만둔다', fn: () => {} });
     choice(kind === 'mine' ? `수정 광산 (최고 도달: ${deep}층) — 어디로 내려갈까?` : `균열 유적 (최고 도달: ${deep}층) — 어디로 내려갈까?`, opts);
@@ -668,7 +673,7 @@ G.ui = (function () {
       const S = G.state;
       const tr = G.D.trends[S.trend];
       const p = openPanel('sleep', `${d.day}일차 결산`, `<div class="sum"><div class="sum-row"><span>오늘의 매출</span><b class="gold">${d.earned.toLocaleString()} G</b></div><div class="sum-row"><span>판매한 물건</span><b>${d.sold}개</b></div><div class="sum-row"><span>명성 변화</span><b>${d.rep >= 0 ? '+' : ''}${d.rep.toFixed(1)}</b></div>
-        <hr><p class="news"><b>📰 내일의 소식</b><br>${esc(tr.text)}</p>${S.weather === 'rain' ? '<p class="small">🌧 내일은 비 예보. 손님이 조금 줄어든다.</p>' : ''}<button class="btn primary" data-ok>다음 날로</button></div>`, { onClose: res });
+        <hr><p class="news"><b>📰 내일의 소식</b><br>${esc(tr.text)}</p>${S.weather === 'rain' ? '<p class="small">🌧 내일은 비 예보. 손님이 조금 줄어든다.</p>' : ''}${G.D.events[S.event] ? `<p class="small">${G.D.events[S.event].icon} <b>${esc(G.D.events[S.event].name)}</b> — ${esc(G.D.events[S.event].desc)}</p>` : ''}<button class="btn primary" data-ok>다음 날로</button></div>`, { onClose: res });
       p.querySelector('[data-ok]').onclick = () => closePanel(p);
     });
   }
@@ -695,7 +700,7 @@ G.ui = (function () {
   }
   function help() {
     openPanel('help', '조작법 · 도움말', `<div class="help"><div><h3>조작</h3><p>이동 <kbd>WASD</kbd>/<kbd>방향키</kbd></p><p>채집 · 공격 <kbd>Space</kbd>/<kbd>J</kbd></p><p>상호작용 · 대화 <kbd>E</kbd></p><p>구르기 (무적) <kbd>Shift</kbd>/<kbd>K</kbd></p><p>가방 <kbd>I</kbd> · 일지 <kbd>Q</kbd> · 장부 <kbd>L</kbd></p><p>회복 아이템 사용 <kbd>R</kbd> · 메뉴 <kbd>Esc</kbd></p><p>게임패드 지원 (A 행동 · B 구르기 · X 상호작용)</p></div>
-      <div><h3>상점 운영</h3><p>• 진열대에 물건과 가격을 정해 올려 두고, 계산대에서 장사를 연다.</p><p>• <span class="sun">낮(08~18시)</span>엔 인간, <span class="moon">밤(20~02시)</span>엔 마족 손님이 온다. 같은 물건도 취향에 따라 값어치가 다르다!</p><p>• 손님 머리 위 반응으로 가격이 적절한지 알 수 있다. 장부(L)에 기록된다.</p><p>• 계산대에 줄 선 손님은 E로 계산해 주자. 너무 기다리게 하면 화를 낸다.</p><p>• 밤엔 임프 도둑이 나타난다. 붙잡자!</p><p>• 새벽 2시 전에 침대에서 자야 한다.</p></div></div>`, { cls: 'wide' });
+      <div><h3>상점 운영</h3><p>• 진열대에 물건과 가격을 정해 올려 두고, 계산대에서 장사를 연다.</p><p>• <span class="sun">낮(08~18시)</span>엔 인간, <span class="moon">밤(20~02시)</span>엔 마족 손님이 온다. 같은 물건도 취향에 따라 값어치가 다르다!</p><p>• 손님 머리 위 반응으로 가격이 적절한지 알 수 있다. 장부(L)에 기록된다.</p><p>• 계산대에 줄 선 손님은 E로 계산해 주자. 너무 기다리게 하면 화를 낸다.</p><p>• 밤엔 임프 도둑이 나타난다. 붙잡자!</p><p>• 새벽 2시 전에 침대에서 자야 한다.</p><p>• 낚싯대가 생기면 물가를 바라보고 <kbd>E</kbd>로 낚시. 누르고 있으면 초록 구간이 오른쪽으로 움직인다.</p><p>• 장날엔 떠돌이 행상인 토토가 노점에 온다. 기사단 원정일 · 붉은 달 · 유성우 같은 행사도 놓치지 말자.</p></div></div>`, { cls: 'wide' });
   }
 
   // ---------- title & new game ----------

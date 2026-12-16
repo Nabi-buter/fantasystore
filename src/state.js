@@ -8,7 +8,7 @@ G.newState = function (name) {
   return {
     version: 1, name: name || '리오', day: 1, time: 6 * 60,
     gold: 60, hp: 10, maxHp: 10, stam: 100, maxStam: 100,
-    inv: { herb: 1 }, tools: { axe: 1, pick: 0, sword: 1 },
+    inv: { herb: 1 }, tools: { axe: 1, pick: 0, sword: 1, rod: 0 }, event: null,
     flags: {}, upgrades: {}, displays: new Array(8).fill(null),
     rep: { day: 0, night: 0 }, aff: {}, met: {},
     req: { active: {}, done: {} }, board: { day: [], night: [], refreshed: 0, done: 0 },
@@ -33,6 +33,8 @@ G.loadGame = function () {
     const s = JSON.parse(raw);
     const base = G.newState(s.name);
     for (const k in base) if (s[k] === undefined) s[k] = base[k];
+    if (s.tools.rod === undefined) s.tools.rod = 0;
+    if (s.event === undefined) s.event = G.D.eventOf(s.day);
     return s;
   } catch (e) { return null; }
 };

@@ -109,16 +109,16 @@ G.story = (function () {
     const st = S();
     for (const r of G.D.requests) {
       if (r.npc !== id || st.req.done[r.id] || st.req.active[r.id]) continue;
-      if (r.minDay && st.day < r.minDay) return null;
-      if (r.flag && !st.flags[r.flag]) return null;
-      if (r.after && !st.req.done[r.after] && !(r.special && false)) return null;
-      if (r.minAff && aff(id) < r.minAff) return null;
+      if (r.minDay && st.day < r.minDay) continue;
+      if (r.flag && !st.flags[r.flag]) continue;
+      if (r.after && !st.req.done[r.after]) continue;
+      if (r.minAff && aff(id) < r.minAff) continue;
       return r;
     }
     return null;
   }
   function activeRequests(id) { return Object.keys(S().req.active).map((k) => G.D.requestById[k] || null).filter((r) => r && (!id || r.npc === id)); }
-  function canDeliver(r) { return !r.special && G.inv.has(r.need); }
+  function canDeliver(r) { return (r.special === 'flag' ? !!S().flags[r.needFlag] : !r.special) && G.inv.has(r.need); }
   function hasBusiness(id) {
     if (S().flags['visit_' + id]) return true;
     if (availableRequest(id)) return true;
@@ -131,7 +131,7 @@ G.story = (function () {
     const out = [];
     for (const id in G.D.npcs) {
       const n = G.D.npcs[id];
-      if (faction !== 'twilight' && n.faction !== faction) continue;
+      if (n.noVisit || (faction !== 'twilight' && n.faction !== faction)) continue;
       if (S().flags['visit_' + id]) out.push([0, id]);
       else if (!S().met[id]) continue;
       else if (hasBusiness(id)) out.push([1, id]);
@@ -173,6 +173,7 @@ G.story = (function () {
     bram: [['bram', '...이곳이 미라의 가게가 맞는가.'], ['bram', '나는 브람. 루멘 왕국 국경 수비대의 대장일세.'], ['bram', '미라에게는 신세를 많이 졌지. 전쟁 때도, 그 후에도.'], ['bram', '자네가 뒤를 잇는다니 다행이군. 수비대도 종종 들르겠네.'], ['bram', '...그리고 밤에는 이 근처를 돌아다니지 말게. 장막 너머엔 마족들이 있으니.'], ['me', '(...밤에 그 마족들에게 물건을 판다고는 말 못 하겠다.)']],
     varg: [['varg', '...킁킁. 미라의 냄새. 그리고 낯선 인간의 냄새.'], ['varg', '겁먹지 마라. 나는 바르그. 녹턴 늑대 일족의 장로다.'], ['varg', '미라는 우리 일족의 은인이었다. 그 은혜는 너에게도 이어질 것이다.'], ['varg', '하나 묻지. 낮에... 인간 기사들이 이곳에 오나?'], ['me', '국경 수비대장 브람 님이 가끔 오세요.'], ['varg', '...브람. 그 녀석, 아직 살아 있었군.'], ['varg', '...아니다. 그 이야기는 다음에 하지.']],
     nyx: [['nyx', '...저기. 여기, 밤에도 여는 가게 맞아?'], ['nyx', '나 닉스. 뱀파이어야. ...무섭지? 다들 그러던데.'], ['me', '전혀요. 어서 와요, 닉스.'], ['nyx', '...! 엄마가 여기 차가 맛있다고 했어. 미라 할머니가 끓여 줬대.'], ['nyx', '다음에... 또 와도 돼?']],
+    toto: [['toto', '어머나! 미라 할머니 가게에 불이 켜졌길래 혹시나 했더니!'], ['toto', '난 토토. 낮의 길도 밤의 길도 오가는 떠돌이 여우 행상인이야. 할머니랑은 50년 지기 장사 친구지.'], ['me', '(꼬리가... 세 개다.)'], ['toto', '장날마다 이 노점에 올게. 귀한 제작법도, 다른 데선 못 구하는 재료도 있다구. 물건도 후하게 사 줄게!'], ['toto', '...할머니가 남긴 외상 장부? 무, 무슨 소리야! 자, 구경이나 해!']],
     elin: [['elin', '안녕하세요! 여기가 그 「갈림길의 가게」군요. 왕립 마법 학회의 엘린이라고 해요.'], ['elin', '최근 이 근방에서 이상한 마력 진동이 관측되어서 조사하러 왔어요.'], ['elin', '...혹시 최근에 땅이 흔들리는 걸 느끼지 않으셨나요?'], ['me', '광산 깊은 곳에서 보랏빛 빛을 봤어요.'], ['elin', '보랏빛...! 역시. 「균열」이에요. 30년 전 전쟁 직후 이 땅 아래 생겨난 마력의 상처.'], ['elin', '부탁드려요! 조사에 필요한 재료를 구해 주시면 사례는 확실히 할게요.']],
   };
   async function meet(id) {
@@ -292,6 +293,7 @@ G.story = (function () {
       st.flags.nyx_dawn_done = true;
       await dawnScene();
     }
+    await G.ext.morning();
     if (st.flags.raid_pending && !st.flags.raid_warned) {
       st.flags.raid_warned = true;
       await G.cutscene.run(async (cs) => {

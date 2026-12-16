@@ -187,7 +187,7 @@ G.ent = (function () {
     const kb = e.d.boss ? 40 : 150;
     e.kbx = Math.cos(a) * kb; e.kby = Math.sin(a) * kb;
     if (e.state === 'idle') e.state = 'chase';
-    burst(e.x, e.y - e.d.h / 2, e.type.startsWith('shade') || e.type === 'rift_heart' ? ['#6a3aa0', '#2a1a3e', '#c070ff'] : ['#ffffff', '#ffe0a0'], 5, { speed: 50 });
+    burst(e.x, e.y - e.d.h / 2, e.type.startsWith('shade') || e.type === 'rift_heart' ? ['#6a3aa0', '#2a1a3e', '#c070ff'] : e.type === 'wisp' ? ['#7af0c8', '#e0fff4'] : ['#ffffff', '#ffe0a0'], 5, { speed: 50 });
     if (e.hp <= 0) killEnemy(e);
   }
   function killEnemy(e) {
@@ -273,13 +273,64 @@ G.ent = (function () {
         } else enemyMove(e, Math.cos(e.anim * 0.7) * 10, Math.sin(e.anim * 0.9) * 10, dt);
         break;
       }
+      case 'leap': {
+        if (e.state === 'wind') { if (e.t <= 0) { e.state = 'leap'; e.t = 0.42; e.vx = e.cx * 150; e.vy = e.cy * 150; G.audio.sfx('dodge'); } }
+        else if (e.state === 'leap') { enemyMove(e, e.vx, e.vy, dt); e.z = Math.sin((1 - e.t / 0.42) * Math.PI) * 10; if (e.t <= 0) { e.state = 'rest'; e.t = 0.8; e.z = 0; burst(e.x, e.y, ['#6a8a5a', '#4a6a3a'], 5, { speed: 30, up: 0 }); } }
+        else if (e.state === 'rest') { if (e.t <= 0) e.state = 'idle'; }
+        else if (e.state === 'hop') { enemyMove(e, e.vx, e.vy, dt); e.z = Math.sin((1 - e.t / 0.3) * Math.PI) * 4; if (e.t <= 0) { e.state = 'idle'; e.t = 0.8 + Math.random(); e.z = 0; } }
+        else if (sees && d < 100 && d > 18) { e.state = 'wind'; e.t = 0.45; e.cx = nx; e.cy = ny; }
+        else if (e.t <= 0) { e.state = 'hop'; e.t = 0.3; const a = Math.random() * 6.28; e.vx = Math.cos(a) * sp * 1.4; e.vy = Math.sin(a) * sp * 1.4; }
+        break;
+      }
+      case 'wisp': {
+        e.timer2 -= dt;
+        if (sees) {
+          const want = 52, tang = Math.sin(e.anim * 0.8) > 0 ? 1 : -1;
+          const radial = d > want + 8 ? 1 : d < want - 8 ? -1 : 0;
+          enemyMove(e, (nx * radial - ny * tang * 0.8) * sp, (ny * radial + nx * tang * 0.8) * sp, dt);
+          if (e.timer2 <= 0) { e.timer2 = 2.2 + Math.random(); G.world.projectiles.push({ x: e.x, y: e.y - 14, vx: nx * 58, vy: ny * 58, r: 3, dmg: e.d.dmg, life: 3, col: '#7af0c8' }); G.audio.sfx('magic'); }
+        } else enemyMove(e, Math.cos(e.anim * 0.6) * 14, Math.sin(e.anim * 0.9) * 14, dt);
+        if (Math.random() < 0.2) G.world.particles.push({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - 14, vx: 0, vy: -12, life: 0.5, max: 0.5, col: '#7af0c8', size: 1, grav: 0 });
+        break;
+      }
+      case 'toad': {
+        const rage = e.hp < e.maxHp * 0.5;
+        e.timer2 -= dt;
+        if (e.state === 'wind') { if (e.t <= 0) { e.state = 'leap'; e.t = 0.6; e.vx = e.cx * (rage ? 130 : 105); e.vy = e.cy * (rage ? 130 : 105); } }
+        else if (e.state === 'leap') {
+          enemyMove(e, e.vx, e.vy, dt); e.z = Math.sin((1 - e.t / 0.6) * Math.PI) * 18;
+          if (e.t <= 0) {
+            e.state = 'rest'; e.t = rage ? 0.7 : 1.0; e.z = 0;
+            G.audio.sfx('break'); G.game.shake(4, 0.3); burst(e.x, e.y, ['#6a5a3e', '#4a7a4a', '#2e5e6a'], 18, { speed: 90, up: 0 });
+            if (d < 36) playerHurt(e.d.dmg + 1, e.x, e.y);
+          }
+        }
+        else if (e.state === 'rest') { if (e.t <= 0) e.state = 'chase'; }
+        else if (e.state === 'croak') {
+          if (e.t <= 0) {
+            e.state = 'rest'; e.t = 0.6;
+            const n = rage ? 12 : 8;
+            for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + e.anim; G.world.projectiles.push({ x: e.x, y: e.y - 10, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, r: 3, dmg: 1, life: 2.6, col: '#8a7a4a' }); }
+            const frogs = G.world.enemies.filter((o) => o.alive && o.type === 'bogfrog').length;
+            for (let i = frogs; i < (rage ? 4 : 2); i++) { const a = Math.random() * 6.28; const f = makeEnemy('bogfrog', e.x + Math.cos(a) * 40, e.y + Math.sin(a) * 26); f.state = 'rest'; f.t = 0.6; G.world.enemies.push(f); burst(f.x, f.y, ['#2e5e6a', '#9af0a0'], 8); }
+            G.audio.sfx('quake');
+          }
+        }
+        else {
+          if (e.state === 'idle') { if (!sees) break; e.state = 'chase'; G.ui.toast('늪의 왕 두꺼비가 눈을 떴다!', 'warn'); }
+          if (e.timer2 <= 0) { e.state = 'croak'; e.t = 0.8; e.timer2 = rage ? 5 : 7; floatNum(e.x, e.y - 34, '개굴!!', '#c8f0a0'); break; }
+          enemyMove(e, nx * sp * 0.6, ny * sp * 0.6, dt);
+          if (e.t <= 0) { e.state = 'wind'; e.t = rage ? 0.4 : 0.6; e.cx = nx; e.cy = ny; }
+        }
+        break;
+      }
       case 'knight': bossKnight(e, dt, d, nx, ny); break;
       case 'heart': bossHeart(e, dt, d, nx, ny); break;
     }
     // contact damage
     if (e.alive && e.state !== 'fade' && e.state !== 'appear' && e.z < 3) {
       const hb = hurtbox(e), pb = { x: p.x - 4, y: p.y - 12, w: 8, h: 12 };
-      if (overlap(hb, pb)) playerHurt(e.d.dmg, e.x, e.y);
+      if (overlap(hb, pb)) playerHurt(e.d.dmg + (e.dmgBonus || 0), e.x, e.y);
     }
   }
 

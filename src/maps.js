@@ -4,7 +4,7 @@
 'use strict';
 G.maps = (function () {
   const TS = G.TS;
-  const SOLID = { water: 1, wall: 1, wallF: 1, caveWall: 1, ruinWall: 1, void: 1, cliff: 1, treeWall: 1 };
+  const SOLID = { water: 1, mwater: 1, wall: 1, wallF: 1, caveWall: 1, ruinWall: 1, void: 1, cliff: 1, treeWall: 1 };
 
   function newMap(id, w, h, fill) {
     return {
@@ -48,6 +48,10 @@ G.maps = (function () {
     berry: { hp: 1, tool: 'hand', solid: [12, 5], drops: [['berry', 2, 3, 1]], sprite: (o) => G.gfx.bush('berry', o.alive), sfx: 'rustle', name: '산딸기 덤불' },
     mushroom: { hp: 1, tool: 'hand', drops: [['mushroom', 1, 2, 1]], sprite: () => G.gfx.bush('mushroom'), sfx: 'rustle', name: '버섯', remove: true },
     sunflower: { hp: 1, tool: 'hand', drops: [['sunflower', 1, 1, 1]], sprite: (o) => G.gfx.bush('sunflower', isDay()), sfx: 'rustle', name: '해바라기', remove: true, when: 'day' },
+    reed: { hp: 1, tool: 'hand', drops: [['reed', 2, 3, 1]], sprite: () => G.gfx.bush('reed', true), sfx: 'rustle', name: '갈대', remove: true },
+    lotus: { hp: 1, tool: 'hand', drops: [['lotus', 1, 1, 1]], sprite: () => G.gfx.bush('lotus', isNight()), sfx: 'rustle', name: '달그늘 연꽃', remove: true, when: 'night', glow: '#f0b0e0' },
+    willow: { hp: 4, tool: 'axe', lvl: 1, solid: [10, 6], drops: [['willow', 2, 3, 1], ['wood', 1, 1, 1]], sprite: (o) => (o.alive ? G.gfx.tree('willow', o.seed % 5) : G.gfx.stump(false)), sfx: 'chop', name: '버드나무' },
+    star: { hp: 1, tool: 'hand', drops: [['star_shard', 1, 1, 1]], sprite: () => G.gfx.bush('star', true), sfx: 'rustle', name: '별조각', remove: true, glow: '#fff0a0' },
     moonflower: { hp: 1, tool: 'hand', drops: [['moonflower', 1, 1, 1]], sprite: (o) => G.gfx.bush('moonflower', isNight()), sfx: 'rustle', name: '달빛꽃', remove: true, when: 'night', glow: '#a8c0ff' },
   };
 
@@ -70,6 +74,9 @@ G.maps = (function () {
           case 'cave': img = TL['cave' + v]; break;
           case 'ruin': img = TL['ruin' + v]; break;
           case 'water': img = TL.water0; m.water.push([i, j]); break;
+          case 'mwater': img = TL.marshwater; m.water.push([i, j]); break;
+          case 'mud': img = TL['mud' + v]; break;
+          case 'bog': img = TL['bog' + (v % 3)]; break;
           case 'bridge': img = TL.bridge; break;
           case 'wall': img = T(m, i, j + 1) === 'wall' || T(m, i, j + 1) === 'wallF' || j === m.h - 1 ? TL.wallTop : TL.wallFront; break;
           case 'wallF': img = TL.wallFront; break;
@@ -95,21 +102,22 @@ G.maps = (function () {
           edge(-1, 0, () => { for (let k = 0; k < 16; k++) x.fillRect(px, py + k, 1 + (r() < 0.5 ? 1 : 0), 1); });
           edge(1, 0, () => { for (let k = 0; k < 16; k++) { const ww = 1 + (r() < 0.5 ? 1 : 0); x.fillRect(px + 16 - ww, py + k, ww, 1); } });
         }
-        if (t === 'water') {
-          if (T(m, i, j - 1) !== 'water' && T(m, i, j - 1) !== 'bridge') { x.fillStyle = '#7a6a54'; x.fillRect(px, py, 16, 3); x.fillStyle = '#9a8a6e'; x.fillRect(px, py, 16, 1); }
-          if (T(m, i, j + 1) !== 'water' && T(m, i, j + 1) !== 'bridge') { x.fillStyle = '#a8d8f0'; x.fillRect(px, py + 14, 16, 1); }
-          if (T(m, i - 1, j) !== 'water' && T(m, i - 1, j) !== 'bridge') { x.fillStyle = '#7a6a54'; x.fillRect(px, py, 2, 16); }
-          if (T(m, i + 1, j) !== 'water' && T(m, i + 1, j) !== 'bridge') { x.fillStyle = '#7a6a54'; x.fillRect(px + 14, py, 2, 16); }
+        if (t === 'water' || t === 'mwater') {
+          const wet = (q) => q === 'water' || q === 'mwater' || q === 'bridge';
+          if (!wet(T(m, i, j - 1))) { x.fillStyle = '#7a6a54'; x.fillRect(px, py, 16, 3); x.fillStyle = '#9a8a6e'; x.fillRect(px, py, 16, 1); }
+          if (!wet(T(m, i, j + 1))) { x.fillStyle = '#a8d8f0'; x.fillRect(px, py + 14, 16, 1); }
+          if (!wet(T(m, i - 1, j))) { x.fillStyle = '#7a6a54'; x.fillRect(px, py, 2, 16); }
+          if (!wet(T(m, i + 1, j))) { x.fillStyle = '#7a6a54'; x.fillRect(px + 14, py, 2, 16); }
         }
         if (t === 'cave' && SOLID[T(m, i, j - 1)]) { x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(px, py, 16, 4); }
         if (t === 'ruin' && SOLID[T(m, i, j - 1)]) { x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(px, py, 16, 4); }
         if (t === 'floor' && SOLID[T(m, i, j - 1)]) { x.fillStyle = 'rgba(40,20,10,0.35)'; x.fillRect(px, py, 16, 5); }
       }
     // decorative ground scatter
-    if (m.type === 'forest' || m.type === 'crossroads') {
+    if (m.type === 'forest' || m.type === 'crossroads' || m.type === 'marsh') {
       for (let k = 0; k < m.w * m.h * 0.04; k++) {
         const i = r.int(0, m.w - 1), j = r.int(0, m.h - 1);
-        if (T(m, i, j) !== 'grass') continue;
+        if (T(m, i, j) !== 'grass' && T(m, i, j) !== 'bog') continue;
         const px = i * TS + r.int(2, 12), py = j * TS + r.int(2, 12);
         const col = r.pick(['#f4e8a0', '#e8a0c0', '#ffffff', '#a0c0f0']);
         x.fillStyle = col; x.fillRect(px, py, 1, 1); x.fillRect(px + 2, py + 1, 1, 1); x.fillStyle = '#3e7230'; x.fillRect(px + 1, py + 2, 1, 1);
@@ -279,6 +287,8 @@ G.maps = (function () {
     m.exits.push({ x: 652, y: 198, w: 24, h: 22, to: 'ruins', dir: 'up', gate: 'ruins', label: '균열 유적으로' });
     m.lights.push({ x: 664, y: 200, r: 54, col: '#b070ff', flick: 1 });
     rect(m, 40, 12, 3, 2, 'dirt');
+    // marsh exit (N) — opened by Gor
+    m.exits.push({ x: 476, y: 0, w: 40, h: 10, to: 'marsh', tx: 400, ty: 600, dir: 'up', gate: 'marsh', label: '달그늘 늪' });
     // forest exit (W)
     m.exits.push({ x: 0, y: 224, w: 8, h: 32, to: 'forest', dir: 'left', label: '경계의 숲' });
     // decorative flowers / bushes near the shop
@@ -371,6 +381,77 @@ G.maps = (function () {
     return m;
   }
 
+
+  // ============================================================
+  //  MOONSHADE MARSH (procedural, regenerates daily) — north of the crossroads
+  // ============================================================
+  function buildMarsh(day) {
+    const W = 50, H = 40;
+    const m = newMap('marsh', W, H, 'bog');
+    m.type = 'marsh'; m.name = '달그늘 늪'; m.seed = day * 53 + 11; m.music = null;
+    const r = G.U.rng(m.seed);
+    // value-noise pools
+    const grid = (sc) => { const gw = Math.ceil(W / sc) + 2, gh = Math.ceil(H / sc) + 2, g = []; for (let i = 0; i < gw * gh; i++) g.push(r()); return (x, y) => { const fx = x / sc, fy = y / sc, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy; const at = (a, b) => g[b * gw + a]; const sm = (t) => t * t * (3 - 2 * t); const a = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * sm(tx), b = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * sm(tx); return a + (b - a) * sm(ty); }; };
+    const n1 = grid(7), n2 = grid(3);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const v = n1(i, j) * 0.75 + n2(i, j) * 0.25;
+      setT(m, i, j, v > 0.6 ? 'mwater' : v < 0.3 ? 'mud' : 'bog');
+    }
+    // border
+    for (let i = 0; i < W; i++) for (const j of [0, 1, H - 1]) setT(m, i, j, 'treeWall');
+    for (let j = 0; j < H; j++) for (const i of [0, 1, W - 1, W - 2]) setT(m, i, j, 'treeWall');
+    // boardwalk from the south entry winding north, with side branches
+    let px = 25;
+    for (let y = H - 2; y > 4; y--) {
+      for (let k = 0; k < 2; k++) { const t = T(m, px + k, y); setT(m, px + k, y, t === 'mwater' ? 'bridge' : 'mud'); }
+      if (y % 3 === 0) { const nx = G.U.clamp(px + r.int(-2, 2), 6, W - 9); const a = Math.min(px, nx), b = Math.max(px, nx); for (let x = a; x <= b + 1; x++) setT(m, x, y, T(m, x, y) === 'mwater' ? 'bridge' : 'mud'); px = nx; }
+    }
+    for (let b = 0; b < 3; b++) {
+      let bx = 25, by = r.int(8, H - 10); const dir = b % 2 ? 1 : -1;
+      for (let k = 0; k < 18; k++) { setT(m, bx, by, T(m, bx, by) === 'mwater' ? 'bridge' : 'mud'); bx += dir; if (bx < 4 || bx > W - 5) break; if (r() < 0.25) by = G.U.clamp(by + r.int(-1, 1), 4, H - 4); }
+    }
+    // the old lily pond (north clearing): toad king's nest
+    const pc = { x: 25, y: 6 };
+    for (let j = -3; j <= 3; j++) for (let i = -7; i <= 7; i++) setT(m, pc.x + i, pc.y + j, (i * i) / 49 + (j * j) / 9 < 0.85 ? 'bog' : T(m, pc.x + i, pc.y + j));
+    for (let i = -9; i <= 9; i++) for (const j of [-4, 4]) if (T(m, pc.x + i, pc.y + j) !== 'treeWall' && Math.abs(i) > 2) setT(m, pc.x + i, pc.y + j, 'mwater');
+    // entry clearing
+    for (let j = H - 4; j < H - 1; j++) for (let i = 22; i < 30; i++) setT(m, i, j, 'mud');
+    setT(m, 25, H - 1, 'mud'); setT(m, 26, H - 1, 'mud');
+    // reachable land from the entry
+    const reach = new Uint8Array(W * H); const q = [(H - 2) * W + 25]; reach[q[0]] = 1;
+    while (q.length) { const c = q.pop(); const cx = c % W, cy = (c / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, n = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= H || reach[n] || tileSolid(m, nx, ny)) continue; reach[n] = 1; q.push(n); } }
+    const land = (tx, ty) => reach[ty * W + tx] && T(m, tx, ty) !== 'bridge';
+    const free = (tx, ty, rad = 0) => {
+      for (let j = -rad; j <= rad; j++) for (let i = -rad; i <= rad; i++) if (!land(tx + i, ty + j)) return false;
+      if (Math.abs(tx - 25.5) < 2 && ty > H - 6) return false;
+      return !m.objects.some((o) => Math.abs(o.x - (tx * 16 + 8)) < 18 && Math.abs(o.y - (ty * 16 + 14)) < 16);
+    };
+    // edge trees (visual)
+    for (let i = 0; i < W; i++) for (const j of [1, H - 1]) if (!(j === H - 1 && (i === 25 || i === 26))) addProp(m, 'tree', i * 16 + 8 + r.int(-3, 3), j * 16 + 14, { sprite: G.gfx.tree(r.pick(['willow', 'dark']), r.int(0, 4)) });
+    for (let j = 2; j < H - 1; j++) for (const i of [0, 1, W - 2, W - 1]) addProp(m, 'tree', i * 16 + 8, j * 16 + 14, { sprite: G.gfx.tree(r.pick(['willow', 'dark']), r.int(0, 4)) });
+    const scatter = (type, n, rad = 0, filt) => { let k = 0, t = 0; while (k < n && t++ < 3000) { const tx = r.int(3, W - 4), ty = r.int(3, H - 4); if (!free(tx, ty, rad) || (filt && !filt(tx, ty))) continue; const o = addNode(m, type, tx * 16 + 8, ty * 16 + (type === 'willow' ? 14 : 12), r); if (type === 'lotus') m.lights.push({ x: o.x, y: o.y - 6, r: 18, col: '#f0b0e0', flick: 0, node: o, night: true }); k++; } };
+    scatter('willow', 22, 1); scatter('reed', 22, 0, (tx, ty) => T(m, tx + 1, ty) === 'mwater' || T(m, tx - 1, ty) === 'mwater' || T(m, tx, ty + 1) === 'mwater');
+    scatter('reed', 8); scatter('herb', 6); scatter('mushroom', 8); scatter('lotus', 9, 0, (tx, ty) => T(m, tx, ty - 1) === 'mwater' || T(m, tx, ty + 1) === 'mwater');
+    scatter('rock', 5); scatter('moonflower', 4);
+    // decorative lily pads on water
+    for (let k = 0; k < 40; k++) { const tx = r.int(2, W - 3), ty = r.int(2, H - 3); if (T(m, tx, ty) !== 'mwater') continue; addProp(m, 'lily', tx * 16 + r.int(4, 12), ty * 16 + r.int(8, 14), { flat: true, sprite: G.gfx.prop('lily') }); }
+    // fireflies / wisps light
+    for (let k = 0; k < 6; k++) m.lights.push({ x: r.int(60, W * 16 - 60), y: r.int(60, H * 16 - 60), r: 26, col: '#9af0a0', flick: 2, night: true });
+    // enemies
+    m.enemiesInit = [];
+    const night = isNight(), ev = G.state.event;
+    const spawnN = (type, n) => { let k = 0, t = 0; while (k < n && t++ < 600) { const tx = r.int(3, W - 4), ty = r.int(4, H - 8); if (!land(tx, ty) || (Math.abs(tx - 25) < 4 && ty > H - 10)) continue; m.enemiesInit.push({ type, x: tx * 16 + 8, y: ty * 16 + 8 }); k++; } };
+    spawnN('bogfrog', night ? 5 : 7); spawnN('slime_blue', 2);
+    if (night) spawnN('wisp', ev === 'bloodmoon' ? 7 : 4);
+    if (ev === 'bloodmoon' && night) spawnN('bogfrog', 3);
+    if (!G.state.flags.toad_down || (ev === 'bloodmoon' && night)) m.enemiesInit.push({ type: 'toadking', x: pc.x * 16 + 8, y: pc.y * 16 + 8, elite: !!G.state.flags.toad_down });
+    m.lights.push({ x: pc.x * 16 + 8, y: pc.y * 16, r: 70, col: '#9af0a0', flick: 1, night: true });
+    m.exits.push({ x: 25 * 16 - 8, y: H * 16 - 6, w: 48, h: 6, to: 'crossroads', tx: 496, ty: 30, dir: 'down', label: '갈림길로' });
+    m.spawnDefault = { x: 25 * 16 + 16, y: (H - 2) * 16 };
+    renderGround(m);
+    return m;
+  }
+
   // ============================================================
   //  CAVE (mine) — cellular automata
   // ============================================================
@@ -451,9 +532,11 @@ G.maps = (function () {
   //  RIFT RUINS — rooms & corridors
   // ============================================================
   function buildRuins(floor) {
-    const boss = floor === 5 || floor === 10;
+    const echo = floor > 10;
+    const sealed = floor === 10 && G.state.flags.boss2;
+    const boss = (floor === 5 || floor === 10 || floor === 15 || floor === 20) && !sealed;
     const m = newMap('ruins', 48, 36, 'ruinWall');
-    m.type = 'ruins'; m.floor = floor; m.name = `균열 유적 ${floor}층`; m.seed = G.U.hash('ruin' + floor + ':' + G.state.day + ':' + G.state.visits);
+    m.type = 'ruins'; m.floor = floor; m.name = echo ? `균열의 잔향 ${floor}층` : `균열 유적 ${floor}층`; m.seed = G.U.hash('ruin' + floor + ':' + G.state.day + ':' + G.state.visits);
     m.dark = 0.93; m.music = boss ? 'boss' : 'dungeon'; m.indoor = true;
     const r = G.U.rng(m.seed);
     const rooms = [];
@@ -484,16 +567,17 @@ G.maps = (function () {
     const roomSpot = (rm) => [r.int(rm.x + 1, rm.x + rm.w - 2), r.int(rm.y + 1, rm.y + rm.h - 2)];
     if (boss) {
       const cx = last.x + (last.w >> 1), cy = last.y + (last.h >> 1);
-      m.enemiesInit.push({ type: floor === 5 ? 'shade_knight' : 'rift_heart', x: cx * 16, y: cy * 16 });
+      m.enemiesInit.push({ type: floor === 10 ? 'rift_heart' : 'shade_knight', x: cx * 16, y: cy * 16, scale: echo ? 1 + (floor - 10) * 0.15 : 1, dmgBonus: echo ? Math.floor((floor - 10) / 5) : 0 });
       m.bossFloor = true;
       m.ladderAt = { x: cx * 16 + 8, y: (cy - 4) * 16 + 16 };
       for (const [px, py] of [[last.x + 1, last.y + 1], [last.x + last.w - 2, last.y + 1], [last.x + 1, last.y + last.h - 2], [last.x + last.w - 2, last.y + last.h - 2]]) m.lights.push({ x: px * 16 + 8, y: py * 16 + 8, r: 60, col: '#b070ff', flick: 1 });
       if (floor === 10) addProp(m, 'riftCrack', cx * 16 + 8, cy * 16 + 20, { flat: true });
     } else {
-      if (floor < 10) addProp(m, 'ladder', (last.x + (last.w >> 1)) * 16 + 8, (last.y + (last.h >> 1)) * 16 + 16, { flat: true, interact: 'downstairs', label: `${floor + 1}층으로 내려가기` });
+      if (floor < 10 || (floor >= 10 && floor < 20 && G.state.flags.ending_done)) addProp(m, 'ladder', (last.x + (last.w >> 1)) * 16 + 8, (last.y + (last.h >> 1)) * 16 + 16, { flat: true, interact: 'downstairs', label: `${floor + 1}층으로 내려가기` });
       for (const rm of rooms.slice(1)) {
         const n = r.int(1, 2) + (floor > 6 ? 1 : 0);
-        for (let k = 0; k < n; k++) { const [x, y] = roomSpot(rm); m.enemiesInit.push({ type: r() < 0.75 ? 'shade' : 'bat', x: x * 16 + 8, y: y * 16 + 8 }); }
+        const sc = echo ? { scale: 1 + (floor - 10) * 0.12, dmgBonus: floor >= 18 ? 2 : floor >= 14 ? 1 : 0 } : {};
+        for (let k = 0; k < n + (echo ? 1 : 0); k++) { const [x, y] = roomSpot(rm); m.enemiesInit.push(Object.assign({ type: echo ? r.pick(['shade', 'shade', 'wisp', 'golem']) : r() < 0.75 ? 'shade' : 'bat', x: x * 16 + 8, y: y * 16 + 8 }, sc)); }
         if (floor >= 3 && r() < 0.25) { const [x, y] = roomSpot(rm); m.enemiesInit.push({ type: 'golem', x: x * 16 + 8, y: y * 16 + 8 }); }
         // rift crystals / rocks
         for (let k = 0; k < r.int(1, 2); k++) {
@@ -513,5 +597,5 @@ G.maps = (function () {
     return m;
   }
 
-  return { NODE, SHOP, T, tileSolid, boxHits, findPath, buildShop, buildCrossroads, buildForest, buildMine, buildRuins, addProp, renderGround, isNight, isDay };
+  return { NODE, SHOP, T, tileSolid, boxHits, findPath, buildShop, buildCrossroads, buildForest, buildMarsh, buildMine, buildRuins, addProp, renderGround, isNight, isDay };
 })();

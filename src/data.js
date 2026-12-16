@@ -274,6 +274,29 @@ G.D.requests = [
     offer: ['그림자들이 녹턴의 마을까지 내려오고 있다.', '그림자 퇴치 부적 3장. 아이들을 지켜야 한다.'],
     done: ['...브람 녀석도 같은 걸 준비하고 있다고? 흥, 여전하군.'] },
 ];
+G.D.requests.push(
+  { id: 'gor4', npc: 'gor', title: '늪의 왕을 달래 줘', need: {}, special: 'flag', needFlag: 'toad_down', reward: { gold: 260, aff: 3, rep: 6, unlock: 'r_eel' }, after: 'gor1', flag: 'marsh_open',
+    offer: ['달그늘 늪 북쪽 연못의 「늪의 왕 두꺼비」 말이야. 요즘 그림자 기운에 잔뜩 성이 났대.', '한 번 혼쭐을 내 주면 정신을 차릴 거야. 원래는 순한 녀석이거든.'],
+    done: ['들었어! 늪의 왕이 얌전해졌다며? 우리 마을 어부들이 다시 늪에 나가기 시작했어!', '답례로 우리 마을 비법, 장어 꼬치 양념 만드는 법을 알려줄게. 산딸기가 비결이야!'] },
+  { id: 'lea4', npc: 'lea', title: '물웅덩이 대모험', need: { frog_boots: 1 }, reward: { gold: 230, aff: 3, rep: 5, items: { lotus: 2 } }, minAff: 5, after: 'lea3', flag: 'marsh_open',
+    offer: ['북쪽 늪에 가 보고 싶은데, 신발이 자꾸 젖어서... 방수 장화 하나 만들어 줄래?'],
+    done: ['완벽해! 이제 물웅덩이에 첨벙첨벙 뛰어들 수 있어!', '늪에서 예쁜 꽃을 땄어. 밤에만 핀다는데, 너 가져!'] },
+  { id: 'bram4', npc: 'bram', title: '수비대의 젖은 발', need: { frog_boots: 2 }, reward: { gold: 320, aff: 2, rep: 6 }, minAff: 3, after: 'bram1', flag: 'marsh_open',
+    offer: ['북쪽 늪지대 순찰을 시작했는데, 병사들 발이 퉁퉁 불었다네.', '방수 장화 2켤레를 부탁하지.'],
+    done: ['고맙네. 늪에서 고블린 어부들을 만났는데... 손을 흔들어 주더군. 나도 흔들어 줬지.'] },
+  { id: 'elin4', npc: 'elin', title: '늪의 푸른 불꽃', need: { wisp_ember: 3 }, reward: { gold: 280, aff: 3, rep: 5, unlock: 'r_lotus' }, minAff: 4, after: 'elin2', flag: 'marsh_open',
+    offer: ['늪에 떠다니는 도깨비불, 사실 균열 이전부터 있던 오래된 정령이래요!', '불씨 3개만 구해 주시면 연구해 볼게요. 꺼지지 않는 불... 두근거려요!'],
+    done: ['역시! 도깨비불은 낮과 밤의 경계에서만 태어나요. 이 갈림길처럼요.', '보답으로 고대 연꽃 영약의 제조법을 드릴게요. 학회 금서에서 찾았어요. 쉿!'] },
+  { id: 'nyx4', npc: 'nyx', title: '하늘에 띄우는 소원', need: { wish_lamp: 1 }, reward: { gold: 300, aff: 3, rep: 6 }, minAff: 6, after: 'nyx2', flag: 'r_wish',
+    offer: ['언니, 유성우 날에 떨어진 별로 등불을 만들 수 있대.', '하늘에 띄우면 소원이 이루어진대. ...나도 빌고 싶은 소원이 있어.'],
+    done: ['고마워! 소원은... 비밀이야.', '...언니랑 레아랑, 계속 같이 놀 수 있게 해 달라고 빌 거야. 아, 말해 버렸다.'] },
+  { id: 'varg4', npc: 'varg', title: '사냥단의 보양식', need: { eel_skewer: 2 }, reward: { gold: 300, aff: 2, rep: 6 }, minAff: 4, after: 'varg2', flag: 'r_eel',
+    offer: ['붉은 달이 뜨는 밤이면 젊은 늑대들이 날뛴다. 힘을 쓸 곳이 필요하지.', '장어 꼬치 2개. 녀석들 배를 든든히 채워 주고 싶다.'],
+    done: ['흥, 녀석들이 꼬리를 흔들며 먹더군. ...나도 하나 먹었다.'] },
+  { id: 'toto1', npc: 'toto', title: '황금 잉어를 찾아서', need: { goldcarp: 1 }, reward: { gold: 250, aff: 3, rep: 5, unlock: 'r_carp' }, minDay: 4, flag: 'met_toto',
+    offer: ['있지, 「황금 잉어」 본 적 있어? 낮과 밤 모두에게 행운을 부르는 물고기래.', '한 마리만 구해다 주면, 내 비장의 장식품 설계도를 줄게! 반짝 미끼를 쓰면 잘 문다던데~'],
+    done: ['우와아...! 진짜 황금빛이야! 꼬리가 하나 더 자랄 것 같아!', '약속대로 「황금 잉어 장식」 설계도! 이거 왕도랑 녹턴 둘 다에서 난리 날걸?'] },
+);
 G.D.requestById = {};
 G.D.requests.forEach((r) => (G.D.requestById[r.id] = r));
 
@@ -316,4 +339,136 @@ G.D.enemies = {
   shade: { name: '그림자', hp: 10, dmg: 2, speed: 26, ai: 'blink', w: 12, h: 10, drops: [['shadow', 1, 1, 0.65]], sprite: 'shade' },
   shade_knight: { name: '그림자 기사', hp: 80, dmg: 3, speed: 30, ai: 'knight', w: 18, h: 14, boss: true, drops: [['shadow', 4, 6, 1], ['rift_shard', 2, 3, 1]], sprite: 'knight' },
   rift_heart: { name: '균열의 심장', hp: 170, dmg: 3, speed: 0, ai: 'heart', w: 36, h: 30, boss: true, drops: [['rift_core', 1, 1, 1]], sprite: 'heart' },
+};
+
+// ============================================================
+//  EXPANSION — 달그늘 늪 · 낚시 · 행상인 · 달력 이벤트
+// ============================================================
+Object.assign(G.D.items, {
+  // marsh materials
+  reed: { name: '갈대', icon: ['reed', { a: '#c8b86a', d: '#6a8a3a' }], cat: 'mat', value: 4, desc: '늪가에 무성한 갈대. 엮으면 바구니가 된다.' },
+  willow: { name: '버들가지', icon: ['log', { y: '#d8d0a0', r: '#8a7a4a', s: '#5a4e2e' }], cat: 'mat', value: 9, desc: '늪의 버드나무에서 꺾은 낭창낭창한 가지. 잘 휘고 잘 안 부러진다.' },
+  lotus: { name: '달그늘 연꽃', icon: ['lotus', { a: '#f0b0e0', d: '#3e8a5a' }], cat: 'mat', value: 24, desc: '밤에만 꽃잎을 여는 연꽃. 은은한 마력이 맺혀 있다.' },
+  frog_skin: { name: '늪개구리 가죽', icon: ['leather', { a: '#7aa84a' }], cat: 'mat', value: 13, desc: '물이 스미지 않는 미끈한 가죽.' },
+  wisp_ember: { name: '도깨비불 불씨', icon: ['orb', { a: '#7af0c8', b: '#2a6a5a', c: '#e0fff4' }], cat: 'mat', value: 28, desc: '꺼지지 않는 푸른 불씨. 손에 쥐면 간지럽다.' },
+  star_shard: { name: '별조각', icon: ['crystal', { a: '#fff0a0' }], cat: 'mat', value: 60, desc: '유성우가 내린 밤, 갈림길에 떨어진 별의 조각. 따뜻하게 빛난다.' },
+  // fish
+  minnow: { name: '붕어', icon: ['fish', { a: '#a8a890', d: '#e8e0c0' }], cat: 'mat', value: 8, desc: '어디서나 잡히는 평범한 물고기. 구우면 맛있다.' },
+  catfish: { name: '메기', icon: ['fish', { a: '#6a6a5a', d: '#a8a088' }], cat: 'mat', value: 19, desc: '수염이 멋진 늪의 터줏대감.' },
+  eel: { name: '늪장어', icon: ['eel', { a: '#4a5a3a', d: '#c8b070' }], cat: 'mat', value: 26, desc: '힘이 장사인 장어. 늑대인간들의 보양식.' },
+  crab: { name: '진흙게', icon: ['crab', { a: '#c86a4a' }], cat: 'mat', value: 21, desc: '진흙 속에 숨어 사는 게. 집게를 조심하자.' },
+  moontrout: { name: '달빛송어', icon: ['fish', { a: '#8aa8e8', d: '#e0e8ff' }], cat: 'mat', value: 34, desc: '밤에만 수면 가까이 올라오는 은빛 송어.' },
+  ghostfish: { name: '유령 물고기', icon: ['fish', { a: '#b0f0e0', d: '#ffffff' }], cat: 'mat', value: 48, desc: '몸이 반쯤 투명한 늪의 물고기. 밤의 늪에서만 잡힌다.' },
+  goldcarp: { name: '황금 잉어', icon: ['fish', { a: '#f0c040', d: '#fff0a0' }], cat: 'mat', value: 95, desc: '전설의 황금 잉어. 낮과 밤 모두에게 행운의 상징이다.' },
+  oldboot: { name: '낡은 장화', icon: ['boot', { a: '#6a5a4a' }], cat: 'mat', value: 1, desc: '...누가 버린 걸까. 고블린 아이들은 이걸로 축구를 한다.' },
+  bait: { name: '반짝 미끼', icon: ['jelly', { a: '#f08ac0' }], cat: 'mat', value: 5, desc: '젤리와 버섯을 뭉친 미끼. 낚시할 때 자동으로 쓰이며, 귀한 물고기가 잘 문다.' },
+  // products
+  grilled_fish: { name: '생선 꼬치구이', icon: ['skewer', { a: '#c8a070', d: '#a8a890' }], cat: 'food', value: 32, taste: { day: 1.25, night: 1.1 }, heal: 3, stam: 18, desc: '소금만 뿌려 구운 생선. 어부와 모험가의 소울푸드.' },
+  fish_soup: { name: '늪지 생선 수프', icon: ['bowl', { a: '#d8c890' }], cat: 'food', value: 60, taste: { day: 1.0, night: 1.45 }, heal: 4, stam: 35, desc: '메기와 버섯을 푹 끓인 수프. 고블린 마을의 겨울 음식.' },
+  eel_skewer: { name: '장어 꼬치', icon: ['skewer', { a: '#8a5a2a', d: '#4a5a3a' }], cat: 'food', value: 70, taste: { day: 0.95, night: 1.55 }, heal: 3, stam: 55, desc: '달콤한 산딸기 양념을 발라 구운 장어. 늑대 사냥단 출정 전 필수 메뉴.' },
+  lotus_elixir: { name: '연꽃 영약', icon: ['potion', { a: '#f0b0e0' }], cat: 'magic', value: 125, taste: { day: 1.35, night: 1.35 }, heal: 8, stam: 40, desc: '달그늘 연꽃의 마력을 담은 영약. 상처와 피로를 한 번에 씻어낸다.' },
+  reed_basket: { name: '갈대 바구니', icon: ['basket', { a: '#c8b86a' }], cat: 'goods', value: 46, taste: { day: 1.4, night: 0.9 }, desc: '튼튼하게 엮은 바구니. 장보러 가는 주민들에게 인기.' },
+  frog_boots: { name: '방수 장화', icon: ['boot', { a: '#6a9a4a' }], cat: 'armor', value: 98, taste: { day: 1.35, night: 1.15 }, desc: '늪개구리 가죽으로 만든 장화. 물웅덩이도 무섭지 않다.' },
+  wisp_lantern: { name: '도깨비불 등롱', icon: ['lantern', { a: '#7af0c8' }], cat: 'goods', value: 132, taste: { day: 0.8, night: 1.75 }, desc: '꺼지지 않는 푸른 불이 깃든 등롱. 밤의 종족에게 고향의 불빛.' },
+  wish_lamp: { name: '소원 등불', icon: ['lamp', { a: '#fff0a0' }], cat: 'luxury', value: 175, taste: { day: 1.45, night: 1.45 }, desc: '별조각을 품은 종이 등불. 하늘에 띄우면 소원이 이루어진다고 한다.' },
+  carp_charm: { name: '황금 잉어 장식', icon: ['fish', { a: '#f0c040', d: '#7ae8ff' }], cat: 'luxury', value: 390, taste: { day: 1.4, night: 1.4 }, desc: '황금 잉어를 금과 수정으로 본뜬 장식. 상인과 귀족 모두가 탐내는 행운의 부적.' },
+});
+
+G.D.recipes.push(
+  { id: 'grilled_fish', station: 'pot', out: 'grilled_fish', need: { minnow: 2, wood: 1 }, time: 20, unlock: 'rod_get' },
+  { id: 'bait', station: 'pot', out: 'bait', need: { jelly: 1, mushroom: 1 }, time: 10, n: 3, unlock: 'rod_get' },
+  { id: 'fish_soup', station: 'pot', out: 'fish_soup', need: { catfish: 1, mushroom: 1, reed: 1 }, time: 40, unlock: 'marsh_open' },
+  { id: 'eel_skewer', station: 'pot', out: 'eel_skewer', need: { eel: 1, berry: 2 }, time: 30, unlock: 'r_eel' },
+  { id: 'lotus_elixir', station: 'pot', out: 'lotus_elixir', need: { lotus: 1, crystal: 1, jelly: 1 }, time: 50, unlock: 'r_lotus' },
+  { id: 'reed_basket', station: 'bench', out: 'reed_basket', need: { reed: 4, willow: 1 }, time: 30, unlock: 'marsh_open' },
+  { id: 'frog_boots', station: 'bench', out: 'frog_boots', need: { frog_skin: 2, leather: 1 }, time: 50, unlock: 'marsh_open' },
+  { id: 'wisp_lantern', station: 'bench', out: 'wisp_lantern', need: { wisp_ember: 2, iron: 1, reed: 2 }, time: 50, unlock: 'r_wisp' },
+  { id: 'wish_lamp', station: 'bench', out: 'wish_lamp', need: { star_shard: 2, reed: 2, willow: 1 }, time: 50, unlock: 'r_wish' },
+  { id: 'carp_charm', station: 'bench', out: 'carp_charm', need: { goldcarp: 1, gold: 1, crystal: 1 }, time: 60, unlock: 'r_carp' },
+  { id: 'rod2', station: 'bench', tool: ['rod', 2], need: { willow: 3, iron: 2, reed: 2 }, time: 40, name: '버들 낚싯대', icon: ['rod', { r: '#c8b070', m: '#d8e0ec' }], desc: '탄력 좋은 버들가지 낚싯대. 낚시 판정이 넓어지고 귀한 물고기가 잘 잡힌다.', unlock: 'marsh_open' },
+  { id: 'rod3', station: 'bench', tool: ['rod', 3], need: { oldwood: 2, gold: 2, wisp_ember: 1 }, time: 50, name: '황금 낚싯대', icon: ['rod', { r: '#f0c840', m: '#7af0c8' }], desc: '전설의 물고기도 놓치지 않는 명품 낚싯대.', unlock: 'r_tier3' },
+);
+G.D.recipeById = {};
+G.D.recipes.forEach((r) => (G.D.recipeById[r.id] = r));
+G.D.tools.rod = ['없음', '낡은 낚싯대', '버들 낚싯대', '황금 낚싯대'];
+
+// fishing tables: [item, weight, difficulty(0-1)], filtered by time
+G.D.fishTables = {
+  crossroads: { day: [['minnow', 60, 0.15], ['catfish', 22, 0.4], ['crab', 8, 0.35], ['goldcarp', 1.2, 0.85], ['oldboot', 9, 0.05]],
+    night: [['minnow', 45, 0.15], ['catfish', 20, 0.4], ['moontrout', 22, 0.55], ['goldcarp', 1.2, 0.85], ['oldboot', 9, 0.05]] },
+  forest: { day: [['minnow', 70, 0.15], ['catfish', 14, 0.4], ['goldcarp', 1.8, 0.85], ['oldboot', 12, 0.05]],
+    night: [['minnow', 50, 0.15], ['moontrout', 26, 0.55], ['goldcarp', 1.8, 0.85], ['oldboot', 12, 0.05]] },
+  marsh: { day: [['minnow', 30, 0.15], ['catfish', 30, 0.4], ['eel', 22, 0.65], ['crab', 14, 0.35], ['goldcarp', 2.2, 0.85], ['oldboot', 6, 0.05]],
+    night: [['catfish', 24, 0.4], ['eel', 24, 0.65], ['crab', 10, 0.35], ['ghostfish', 18, 0.75], ['moontrout', 12, 0.55], ['goldcarp', 2.2, 0.85], ['oldboot', 6, 0.05]] },
+};
+
+// new customers
+G.D.customerTypes.day.push(
+  { id: 'fisher', name: '늪지 어부', budget: 0.9, likes: ['food', 'goods', 'armor'], w: 2, gen: (r) => ({ skin: r.pick(SKIN_H), hair: r.pick(HAIR_H), hairStyle: r.pick(['short', 'bald', 'bob']), top: r.pick(['#5a8aa8', '#4a7a6a', '#8a7a5a']), bottom: '#4a4a3a', hat: 'straw', hatCol: '#c8b070', beard: r.chance(0.4), apron: r.chance(0.3) ? '#6a8a5a' : null }) },
+);
+G.D.customerTypes.night.push(
+  { id: 'lizard', name: '리자드맨 전사', budget: 1.15, likes: ['armor', 'food', 'weapon'], w: 1, gen: (r) => { const sk = r.pick(['#5a9a7a', '#4a8a5a', '#7a9a4a']); return { skin: sk, hair: sk, hairStyle: 'bald', tail: true, tailCol: sk, top: r.pick(['#8a6a3a', '#5a4a3a']), bottom: '#3a3a2a', eyes: '#f0d040', glow: true, body: 'big' }; } },
+);
+
+// board pools
+G.D.boardPool.day.push({ from: '늪지 어부 조합', items: ['grilled_fish', 'reed_basket', 'frog_boots', 'fish_soup', 'lotus_elixir'] });
+G.D.boardPool.night.push({ from: '도깨비 야시장', items: ['fish_soup', 'eel_skewer', 'wisp_lantern', 'grilled_fish', 'wish_lamp'] });
+
+// marsh enemies
+Object.assign(G.D.enemies, {
+  bogfrog: { name: '늪개구리', hp: 8, dmg: 1, speed: 30, ai: 'leap', w: 13, h: 9, drops: [['frog_skin', 1, 1, 0.8], ['meat', 1, 1, 0.3]], sprite: 'frog' },
+  wisp: { name: '도깨비불', hp: 6, dmg: 1, speed: 34, ai: 'wisp', w: 10, h: 10, fly: true, drops: [['wisp_ember', 1, 1, 0.75]], sprite: 'wisp', glow: '#7af0c8' },
+  toadking: { name: '늪의 왕 두꺼비', hp: 60, dmg: 2, speed: 26, ai: 'toad', w: 26, h: 16, boss: true, drops: [['frog_skin', 3, 4, 1], ['goldcarp', 1, 1, 1], ['lotus', 2, 3, 1]], sprite: 'toad' },
+});
+
+// wandering peddler — appears at the crossroads stall
+G.D.npcs.toto = {
+  name: '토토', title: '떠돌이 여우 행상인', faction: 'peddler', noVisit: true,
+  spec: { skin: '#f4d4b0', hair: '#e8883a', hairStyle: 'long', ears: 'wolf', tail: true, tailCol: '#e8883a', top: '#8a3a5a', bottom: '#3a2a3a', cape: true, capeCol: '#d8a040', eyes: '#f0c040', blush: true },
+  gifts: { love: ['goldcarp', 'wish_lamp', 'necklace'], like: ['grilled_fish', 'jam', 'star_shard'] },
+  talk: [
+    ['어서 오세요~ 토토의 떠돌이 상점! 낮에도 밤에도 장사하는 건 너만이 아니라구.', '나? 여우 요괴야. 낮의 길도 밤의 길도 다 알지. 꼬리가 아홉 개가 되면 알려 줄게.', '미라 할머니한테 외상 달아 둔 게 좀 있는데... 아, 아니야. 못 들은 걸로 해.'],
+    ['루멘 왕도의 향수, 녹턴의 광택제... 다 내가 옮겨 주던 시절이 있었지.', '물건은 거짓말을 안 해. 좋은 물건은 낮이든 밤이든 좋은 법이야.', '이 갈림길이 다시 북적이니까 나도 신나! 장사꾼은 사람 냄새가 좋거든.'],
+    ['너랑 장사하면 꼬리가 하나 더 자랄 것 같아. 진짜로.', '언젠가 낮과 밤의 시장을 하나로 잇는 대상단을 만들 거야. 너도 같이 할래?', '할머니가 그러셨어. "토토야, 장사는 사람을 잇는 일이란다." ...이제야 알 것 같아.'],
+  ],
+};
+// peddler stock: recipe scrolls & rare goods
+G.D.peddler = {
+  scrolls: [
+    { flag: 'r_perfume', price: 180, minRank: 0 },
+    { flag: 'r_glowlamp', price: 260, minRank: 0, req: 'mine_open' },
+    { flag: 'r_charm', price: 300, minRank: 1, req: 'mine_open' },
+    { flag: 'r_necklace', price: 420, minRank: 1, req: 'mine_open' },
+    { flag: 'r_lotus', price: 380, minRank: 1, req: 'marsh_open' },
+    { flag: 'r_wisp', price: 450, minRank: 2, req: 'marsh_open' },
+    { flag: 'r_golemcharm', price: 650, minRank: 2, req: 'mine_open' },
+    { flag: 'r_carp', price: 700, minRank: 2, req: 'marsh_open' },
+    { flag: 'r_riftblade', price: 900, minRank: 3, req: 'ruins_open' },
+  ],
+  goods: [
+    { id: 'bait', n: 5, price: 30 },
+    { id: 'oldwood', n: 2, price: 55 },
+    { id: 'crystal', n: 1, price: 70, req: 'mine_open' },
+    { id: 'gold', n: 1, price: 105, req: 'mine_open' },
+    { id: 'golem_core', n: 1, price: 230, req: 'mine_open', minRank: 2 },
+    { id: 'lotus', n: 1, price: 60, req: 'marsh_open' },
+    { id: 'star_shard', n: 1, price: 160, minRank: 2 },
+  ],
+};
+
+// calendar events — one per day at most
+G.D.events = {
+  knights: { name: '기사단 원정일', icon: '⚔', faction: 'day', desc: '왕국 기사단이 원정을 떠나는 날. 낮 손님이 늘고, 무기·방어구·물약이 잘 팔린다.', cats: ['weapon', 'armor', 'potion'], mult: 1.3, rate: 1.35 },
+  bloodmoon: { name: '붉은 달', icon: '🌕', faction: 'night', desc: '붉은 달이 뜨는 밤. 마족들이 들떠서 지갑을 연다. 대신 숲과 늪의 마물도 사나워진다.', cats: null, mult: 1.15, rate: 1.45 },
+  meteor: { name: '유성우', icon: '✦', faction: 'night', desc: '별이 쏟아지는 밤. 21시 이후 갈림길에 별조각이 떨어진다.', cats: ['luxury'], mult: 1.2, rate: 1.1 },
+  market: { name: '황혼 장날', icon: '⚖', faction: null, desc: '떠돌이 행상인 토토가 갈림길 노점을 연다.', cats: null, mult: 1, rate: 1 },
+};
+G.D.eventOf = function (day) {
+  if (day < 3) return null;
+  const m = day % 7;
+  if (m === 5) return 'knights';
+  if (m === 3) return 'bloodmoon';
+  if (m === 0) return 'meteor';
+  if (day === 4 || day % 3 === 0 || m === 1) return 'market';
+  return null;
 };

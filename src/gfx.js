@@ -307,6 +307,89 @@ G.gfx = (function () {
   //  Enemies & creatures
   // ------------------------------------------------------------
   const EMAPS = {
+    frog: [[
+      '................',
+      '................',
+      '................',
+      '...aaa....aaa...',
+      '..awkaa..aawka..',
+      '..aaaaaaaaaaaa..',
+      '.aacaaaaaaaaaaa.',
+      '.acaaarrrrrraaa.',
+      '.aaadddddddddaa.',
+      'aab.dddddddd.baa',
+      'bb..bb....bb..bb',
+    ], [
+      '................',
+      '...aaa....aaa...',
+      '..awkaa..aawka..',
+      '..aaaaaaaaaaaa..',
+      '.aacaaaaaaaaaaa.',
+      '.acaaarrrrrraaa.',
+      '.aaadddddddddaa.',
+      '.aadddddddddda..',
+      'aa..dddddddd..aa',
+      'a...b......b...a',
+      '................',
+    ]],
+    wisp: [[
+      '.....a....',
+      '....aca...',
+      '...acwca..',
+      '..aacwwca.',
+      '..acwwwca.',
+      '..acwkwka.',
+      '..aacwwca.',
+      '...aacca..',
+      '....aaa...',
+      '.....a....',
+    ], [
+      '....a.....',
+      '...aca....',
+      '..acwca...',
+      '.aacwwca..',
+      '.acwwwca..',
+      '.acwkwka..',
+      '.aacwwca..',
+      '..aacca...',
+      '...aaa....',
+      '....a.....',
+    ]],
+    toad: [[
+      '................................',
+      '................................',
+      '...........y.y..y.y.............',
+      '...........yyyyyyyy.............',
+      '......aaaa..aaaaaa..aaaa........',
+      '.....awwkaaaaaaaaaaawwkaa.......',
+      '.....awkkaaaaaaaaaaaawkka.......',
+      '....aaaaaaaacaaaacaaaaaaaa......',
+      '...aacaaaaaaaaaaaaaaaaaaaaa.....',
+      '..aacaaarrrrrrrrrrrrrraaaaaa....',
+      '..acaaaaddddddddddddddaaaaaaa...',
+      '..aaaadddddddddddddddddaaacaa...',
+      '.aaaaddddfddddddfdddddddaaaaa...',
+      '.aaabddddddddddddddddddddbaaa...',
+      'aab..bddddddddddddddddddb..baa..',
+      'abb...bbbb..........bbbb...bba..',
+    ], [
+      '................................',
+      '...........y.y..y.y.............',
+      '...........yyyyyyyy.............',
+      '......aaaa..aaaaaa..aaaa........',
+      '.....awwkaaaaaaaaaaawwkaa.......',
+      '.....awkkaaaaaaaaaaaawkka.......',
+      '....aaaaaaaacaaaacaaaaaaaa......',
+      '...aacaaaaaaaaaaaaaaaaaaaaa.....',
+      '..aacaaarrrrrrrrrrrrrraaaaaa....',
+      '..acaaaaddddddddddddddaaaaaaa...',
+      '..aaaadddddddddddddddddaaacaa...',
+      '.aaaaddddfddddddfdddddddaaaaa...',
+      '.aaabddddddddddddddddddddbaaa...',
+      '.aab.bddddddddddddddddddb.baa...',
+      'aab...bbbb..........bbbb...baa..',
+      'ab..........................ba..',
+    ]],
     slime: [[
       '................',
       '................',
@@ -501,6 +584,10 @@ G.gfx = (function () {
     golem: { g: '#8a8478', h: '#5e5a50', y: '#7ae8ff', a: '#5ae0ff' },
     shade: { a: '#2a1a3e', c: '#6a3aa0', y: '#ff4ae0' },
     knight: { a: '#2a1a3e', c: '#c04aff', y: '#ff4ae0', g: '#7a6a9a', d: '#8a2ad0' },
+    frog: { a: '#5a9a3a', d: '#d8d890', r: '#c84a4a', k: '#1a1010' },
+    frog_red: { a: '#c8583a', d: '#f0d8a0', r: '#5a1a1a', k: '#1a1010' },
+    wisp: { a: '#3ab0a0', c: '#7af0c8', w: '#e8fff8', k: '#1a3a3a' },
+    toad: { a: '#6a7a3a', d: '#c8c088', r: '#8a3a3a', y: '#f0c040', f: '#e8e0b0', k: '#1a1010' },
   };
   function enemyFrames(type, palName) {
     const key = 'E:' + type + ':' + (palName || type);
@@ -570,6 +657,109 @@ G.gfx = (function () {
   //  Item icons (16x16, auto-outlined)
   // ------------------------------------------------------------
   const ICON = {
+    fish: [
+      '................',
+      '................',
+      '..........a.....',
+      '.......aaaaa....',
+      '.....aacaaaaa..a',
+      '....acaaawkaaaaa',
+      '...acaaaaaaaaaa.',
+      '...aadddddddaaaa',
+      '....addddddaa..a',
+      '.....bbbbbbb....',
+      '........b.......',
+    ],
+    eel: [
+      '................',
+      '................',
+      '.............aa.',
+      '............acwa',
+      '...........aaaab',
+      '..aaa.....aab...',
+      '.acaaa...aab....',
+      'aab.daa.aab.....',
+      'ab...daaab......',
+      '......dbb.......',
+    ],
+    crab: [
+      '................',
+      '..aa........aa..',
+      '.ac.a......a.ca.',
+      '.aa.a......a.aa.',
+      '...aa.w..w.aa...',
+      '....aakaakaa....',
+      '...aacaaaaaaa...',
+      '..baaaaaaaaaab..',
+      '..b.bbbbbbbb.b..',
+      '...b.b....b.b...',
+    ],
+    boot: [
+      '................',
+      '......aaaaa.....',
+      '......acaab.....',
+      '......acaab.....',
+      '......aaaab.....',
+      '......acaab.....',
+      '......aaaab.....',
+      '.....aaaaab.....',
+      '..aaaaacaab.....',
+      '.acaaaaaaab.....',
+      '.bbbbbbbbbb.....',
+    ],
+    reed: [
+      '................',
+      '....b.....b.....',
+      '....a..b..a.....',
+      '....a..a..a..b..',
+      '....a..a..a..a..',
+      '....d..a..d..a..',
+      '....d..d..d..a..',
+      '...d.d.d.d...d..',
+      '...d.dd.dd..d...',
+      '....dddddddd....',
+      '.....yyyyyy.....',
+      '.....yyyyyy.....',
+    ],
+    lotus: [
+      '................',
+      '.......a........',
+      '......aca.......',
+      '...a..aca..a....',
+      '...aa.aca.aa....',
+      '....acaacaca....',
+      '....aacyyaaa....',
+      '.....aaaaaa.....',
+      '..dddddddddddd..',
+      '...dfffdddfff...',
+      '....dddddddd....',
+    ],
+    basket: [
+      '................',
+      '.....yyyyyy.....',
+      '....y......y....',
+      '....y......y....',
+      '..aaaaaaaaaaaa..',
+      '..acacacacacab..',
+      '...aaaaaaaaab...',
+      '...acacacacab...',
+      '...aaaaaaaaab...',
+      '....bbbbbbbb....',
+    ],
+    rod: [
+      '................',
+      '.............r..',
+      '............r.w.',
+      '...........r..w.',
+      '..........r...w.',
+      '.........r....w.',
+      '........r.....m.',
+      '.......r........',
+      '...mm.r.........',
+      '...mmr..........',
+      '....s...........',
+      '...s............',
+    ],
     potion: [
       '................',
       '......ssss......',
@@ -1112,6 +1302,16 @@ G.gfx = (function () {
         P('#6aaee0', (2 + o) % 16, 4, 4, 1); P('#6aaee0', (9 + o) % 16, 10, 3, 1); P('#5294d0', (12 + o) % 16, 2, 2, 1); P('#5294d0', (5 + o) % 16, 13, 3, 1);
       });
     }
+    for (let v = 0; v < 4; v++) {
+      T['mud' + v] = noiseTile('#6a5a3e', [['#5e4e34', 0.14], ['#7a6a4a', 0.08]], 90 + v, (P, r) => {
+        for (let i = 0; i < 2; i++) { const X = r.int(1, 12), Y = r.int(2, 13); P('#4e4028', X, Y, 3, 1); P('#86765a', X + 1, Y - 1, 2, 1); }
+        if (v === 3) { P('#5a7a8a', r.int(3, 10), r.int(3, 10), 3, 2); }
+      });
+      T['bog' + v] = noiseTile('#4a7a4a', [['#3e6e40', 0.14], ['#5a8a52', 0.08]], 94 + v, (P, r) => {
+        for (let i = 0; i < 3; i++) { const X = r.int(1, 14), Y = r.int(2, 14); P('#2e5a34', X, Y, 1, 2); P('#6a9a5a', X, Y - 1); }
+      });
+    }
+    T.marshwater = noiseTile('#2e5e6a', [['#2a5662', 0.12]], 98, (P) => { P('#4a8a8a', 3, 5, 4, 1); P('#4a8a8a', 10, 11, 3, 1); P('#3e7a7e', 12, 3, 2, 1); });
     T.void = noiseTile('#120e18', [], 1);
     T.bridge = noiseTile('#9a6438', [], 70, (P) => { for (let i = 0; i < 16; i += 4) { P('#7a4a2a', 0, i + 3, 16, 1); P('#b47c4c', 0, i, 16, 1); } P('#5e3a24', 0, 0, 1, 16); P('#5e3a24', 15, 0, 1, 16); });
     // walls: "top" face & "front" face
@@ -1168,7 +1368,7 @@ G.gfx = (function () {
     const tw = big ? 8 : 6, tx = W / 2 - tw / 2;
     P(trunk, tx, H - 14, tw, 13); P(S(trunk, -0.3), tx + tw - 2, H - 14, 2, 13); P(S(trunk, 0.2), tx + 1, H - 12, 1, 8);
     P(trunk, tx - 1, H - 3, tw + 2, 2);
-    const leaf = kind === 'dark' ? '#2e6a3a' : kind === 'big' ? '#3a6e3a' : kind === 'pink' ? '#e890b0' : kind === 'autumn' ? '#d08a38' : '#4a8e3a';
+    const leaf = kind === 'willow' ? '#7aa84a' : kind === 'dark' ? '#2e6a3a' : kind === 'big' ? '#3a6e3a' : kind === 'pink' ? '#e890b0' : kind === 'autumn' ? '#d08a38' : '#4a8e3a';
     if (big) {
       blobShape(x, 15, 22, 13, 11, leaf, seed);
       blobShape(x, 29, 21, 13, 12, leaf, seed + 1);
@@ -1178,6 +1378,7 @@ G.gfx = (function () {
       blobShape(x, 21, 17, 9, 8, leaf, seed + 1);
       blobShape(x, 16, 11, 11, 9, leaf, seed + 2);
     }
+    if (kind === 'willow') { for (let X = 4; X < W - 4; X += 3) { const L = 6 + ((X * 7 + seed) % 9); P('#6a9a3e', X, 16, 1, L); P('#9ac85a', X, 16 + L - 2, 1, 1); } }
     if (kind === 'normal' && seed % 3 === 0) { P('#e85a5a', 10, 15); P('#e85a5a', 20, 9); P('#e85a5a', 23, 18); }
     cache[key] = outline(c);
     return cache[key];
@@ -1232,6 +1433,15 @@ G.gfx = (function () {
         [[8, 2], [5, 4], [11, 4], [6, 7], [10, 7]].forEach(([X, Y]) => { P('#b0c8ff', X - 1, Y, 3, 2); P('#e8f0ff', X, Y); });
         P('#fff8b0', 8, 5);
       } else { P('#5a6a9a', 7, 4, 3, 4); P('#7a8aba', 8, 4, 1, 2); }
+    } else if (kind === 'reed') {
+      for (const [X, h] of [[4, 10], [7, 13], [9, 9], [11, 12], [14, 8]]) { P('#6a8a3a', X, 15 - h, 1, h); P('#c8a85a', X, 15 - h - 3, 1, 3); P('#8a6a3a', X, 15 - h - 2); }
+      P('#5a7a32', 3, 14, 13, 1);
+    } else if (kind === 'lotus') {
+      P('#2e6a4a', 2, 11, 14, 3); P('#3e8a5a', 3, 11, 12, 1); P('#1e4a3a', 8, 11, 1, 3);
+      if (open) { [[8, 4], [5, 7], [11, 7], [7, 8], [10, 8]].forEach(([X, Y]) => { P('#f0b0e0', X - 1, Y, 3, 3); P('#ffe0f4', X, Y); }); P('#f8e870', 8, 8, 2, 1); }
+      else { P('#a86a9a', 7, 6, 3, 5); P('#c88ab8', 8, 6, 1, 3); }
+    } else if (kind === 'star') {
+      P('#8a7a50', 5, 11, 9, 3); P('#fff0a0', 8, 3, 2, 9); P('#fff0a0', 4, 7, 10, 2); P('#ffffff', 8, 7, 2, 2); P('#f0c040', 6, 5, 1, 1); P('#f0c040', 11, 10, 1, 1);
     } else if (kind === 'sunflower') {
       const [c2, x2] = mk(18, 26);
       const P2 = painter(x2);
@@ -1416,6 +1626,23 @@ G.gfx = (function () {
         P('#6e4428', 2, 10, 3, 29); P('#6e4428', 43, 10, 3, 29);
         for (let X = 0; X < 48; X += 8) { P(X % 16 ? '#f4f0e6' : '#d84a5a', X, 2, 8, 9); }
         P('#8a5a36', 2, 26, 44, 12); P('#c08a5a', 2, 25, 44, 2);
+        break;
+      }
+      case 'lily': {
+        start(12, 7);
+        P('#3e8a4a', 1, 1, 10, 5); P('#5aaa5a', 2, 1, 8, 1); P('#2e6a3a', 6, 1, 1, 3); P('#2e6a3a', 1, 5, 10, 1);
+        break;
+      }
+      case 'stallGoods': {
+        start(48, 40);
+        P('#6e4428', 2, 10, 3, 29); P('#6e4428', 43, 10, 3, 29);
+        for (let X = 0; X < 48; X += 8) { P(X % 16 ? '#f8e0a0' : '#8a3a5a', X, 2, 8, 9); }
+        P('#d8a040', 0, 10, 48, 1);
+        P('#8a5a36', 2, 26, 44, 12); P('#c08a5a', 2, 25, 44, 2);
+        // wares: bottles, scroll, fish, crystal
+        P('#e84a5a', 8, 20, 3, 5); P('#5a7aff', 13, 19, 3, 6); P('#f4f0e6', 19, 21, 7, 4); P('#c8a070', 19, 21, 1, 4); P('#c8a070', 25, 21, 1, 4);
+        P('#f0c040', 29, 22, 6, 3); P('#7ae8ff', 37, 19, 3, 6); P('#b0f4ff', 38, 19, 1, 3);
+        P('#ffd080', 22, 12, 4, 5); P('#fff4c0', 23, 13, 2, 2);
         break;
       }
       default:

@@ -1656,20 +1656,20 @@ G.gfx = (function () {
   }
 
   // The shop building — roof split into sun (gold) and moon (indigo) halves
-  // The Twilight Shop: a half-timbered house split down the middle —
-  // the left half belongs to the day (terracotta roof, cream plaster, green shutters),
-  // the right half to the night (indigo slate with stars, lilac plaster, violet shutters).
+  // The Twilight Shop: one half-timbered house in a single dusk palette —
+  // plum shingles, warm sand plaster, walnut timber, sage shutters — neither day nor night.
+  // The only nod to both sides is the sun-and-moon emblem in the gable.
   // Footprint (door, windows, collision) is unchanged: 112 wide, bottom-centre anchor.
   function shopBuilding() {
     if (cache.shopB) return cache.shopB;
     const W = 112, H = 112, MID = 56;
     const [c, x] = mk(W, H);
     const P = painter(x);
-    const day = (X) => X < MID;
+    const day = () => true; // unified palette (kept as a hook)
     const pal = {
-      roofD: ['#c8603a', '#8e3c26', '#e88a5a'], roofN: ['#3c3c8c', '#24245a', '#5c5cb8'],
-      plasD: '#ecd6aa', plasDs: '#d4b884', plasN: '#c6bedc', plasNs: '#a49cc0',
-      timD: '#6a4028', timN: '#3a2c4a', stone: '#8a8494', stoneD: '#5e5868', stoneL: '#aaa4b4',
+      roofD: ['#74506e', '#4c3050', '#96708c'], roofN: ['#74506e', '#4c3050', '#96708c'],
+      plasD: '#e0cfb2', plasDs: '#c8b494', plasN: '#e0cfb2', plasNs: '#c8b494',
+      timD: '#5a3c30', timN: '#5a3c30', stone: '#8a8494', stoneD: '#5e5868', stoneL: '#aaa4b4',
     };
     // ---------- stone foundation (y 99..110) ----------
     for (let Y = 99; Y < 111; Y++) for (let X = 6; X < 106; X++) {
@@ -1698,18 +1698,18 @@ G.gfx = (function () {
       P('#4a2e1e', wx + 8, 76, 2, 12); P('#4a2e1e', wx + 2, 81, 14, 2);
       P('#f0faff', wx + 3, 77, 2, 1); P('#f0faff', wx + 11, 77, 2, 1);
       // shutters
-      const sh = d ? '#4a8a5a' : '#6a4a9a', shD = d ? '#2e6a40' : '#4a2e78';
+      const sh = '#6e8270', shD = '#4c5e50';
       for (const sx of [wx - 4, wx + 18]) { P(sh, sx, 74, 4, 16); P(shD, sx, 74, 4, 1); P(shD, sx, 79, 4, 1); P(shD, sx, 84, 4, 1); P(shD, sx, 89, 4, 1); }
       // flower box
       P('#7a4a2c', wx - 1, 90, 20, 4); P('#9a6a40', wx - 1, 90, 20, 1); P('#5a3420', wx - 1, 93, 20, 1);
-      const fl = d ? ['#e85a5a', '#f8c830', '#ff9ab0'] : ['#b0c8ff', '#e890ff', '#7af0c8'];
+      const fl = wx < MID ? ['#f0a060', '#e8d070', '#c890c8'] : ['#c890c8', '#f0a060', '#e8d070'];
       for (let k = 0; k < 6; k++) { const fx = wx + 1 + k * 3; P('#4e9a40', fx, 88, 2, 2); P(fl[k % 3], fx, 87, 2, 1); P('#ffffff', fx, 87); }
     }
     // ---------- door: arched, planked, iron bands, stone frame ----------
     P(pal.stoneD, 44, 70, 24, 30); P(pal.stone, 45, 71, 22, 29);
     for (let Y = 72; Y < 100; Y++) {
       const ins = Y < 74 ? 4 - (Y - 72) * 2 + 2 : 0;
-      for (let X = 47 + ins; X < 65 - ins; X++) P((X - 47) % 5 === 4 ? '#5a3420' : X < MID ? '#8a5432' : '#6a4630', X, Y);
+      for (let X = 47 + ins; X < 65 - ins; X++) P((X - 47) % 5 === 4 ? '#5a3420' : '#7a4e34', X, Y);
     }
     P('#3a2a2a', 47, 80, 18, 1); P('#3a2a2a', 47, 92, 18, 1);
     P('#f0c840', 61, 85, 2, 2); P('#fff0a0', 61, 85);
@@ -1732,8 +1732,8 @@ G.gfx = (function () {
     }
     P('#4a2e1e', 0, 55, W, 3); P('#6a4028', 0, 55, W, 1); // eave fascia
     // stars on the night roof, sun-glints on the day roof
-    [[84, 24], [96, 40], [78, 46], [100, 50], [90, 33]].forEach(([X, Y], k) => { P('#e8e8ff', X, Y); if (k % 2 === 0) { P('#9a9ae0', X - 1, Y); P('#9a9ae0', X + 1, Y); } });
-    [[16, 46], [24, 34], [10, 52]].forEach(([X, Y]) => { P('#f8c890', X, Y, 2, 1); });
+    // soft dusk light catching the lower shingle rows
+    for (let X = 4; X < W - 4; X += 6) P('#b08aa0', X + ((X / 6) % 2 ? 3 : 0), 52, 2, 1);
     // ---------- chimney (night side) ----------
     for (let Y = 10; Y < 34; Y++) for (let X = 78; X < 87; X++) P((Y % 3 === 0) ? '#5a3e3e' : ((X + (Math.floor(Y / 3) % 2) * 2) % 4 === 0 ? '#6a4a4a' : X < 80 ? '#9a7272' : '#7a5a5a'), X, Y);
     P('#4a3a3a', 76, 7, 13, 3); P('#7a6a6a', 76, 7, 13, 1);
@@ -1755,7 +1755,7 @@ G.gfx = (function () {
       const dd = (X - ex + 0.5) ** 2 + (Y - ey + 0.5) ** 2;
       if (dd > (er + 1) ** 2) continue;
       if (dd > er * er) { P('#4a2e1e', X, Y); continue; }
-      P(X < ex ? '#ffd860' : '#2a2a6a', X, Y);
+      P('#3e2a44', X, Y);
     }
     const disc = (cx, cy, r, col, keep) => { for (let Y = Math.floor(cy - r); Y <= cy + r; Y++) for (let X = Math.floor(cx - r); X <= cx + r; X++) if ((X - cx) ** 2 + (Y - cy) ** 2 <= r * r && (!keep || keep(X, Y))) P(col, X, Y); };
     // sun: rays on the left half, warm disc
@@ -1764,7 +1764,6 @@ G.gfx = (function () {
     // moon: crescent (disc minus offset disc) with two stars
     disc(ex + 4, ey, 4, '#e8e8ff', (X, Y) => (X - (ex + 6)) ** 2 + (Y - (ey - 1.5)) ** 2 > 12);
     P('#ffffff', ex + 7, ey - 6); P('#c8c8ff', ex + 7, ey + 5); P('#c8c8ff', ex + 2, ey - 6);
-    P('#4a2e1e', ex - 1, ey - er, 2, er * 2); // divider
     // ---------- hanging shop sign under the gable ----------
     P('#3a2a2a', 42, 58, 1, 4); P('#3a2a2a', 69, 58, 1, 4);
     P('#5e3a24', 38, 62, 36, 9); P('#c89a5e', 39, 63, 34, 7); P('#e0b878', 39, 63, 34, 1);

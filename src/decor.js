@@ -117,8 +117,10 @@ G.decor = (function () {
     for (const pl of st().placed) {
       const p = byId[pl.id]; if (!p) continue;
       if (p.slot === 'wall') {
+        if (!WALL_COLS.includes(pl.tx)) continue;
         G.maps.addProp(m, 'decor', pl.tx * TS + 8, 46, { wall: true, sprite: sprite(p.id), decor: pl });
       } else {
+        if (pl.ty < 3 || pl.ty > 11 || pl.tx < 1 || pl.tx > 20) continue; // never on walls
         const s = sprite(p.id);
         G.maps.addProp(m, 'decor', pl.tx * TS + 8, pl.ty * TS + 15, { sprite: s, solid: [12, 7], decor: pl });
         if (p.light) m.lights.push({ x: pl.tx * TS + 8, y: pl.ty * TS + 15 - s.height + 4, r: 34, col: p.light, flick: 1 });

@@ -73,6 +73,7 @@ G.ui = (function () {
   }
 
   function onKey(e) {
+    if (e.target && e.target.tagName === 'TEXTAREA') { if (e.code === 'Escape') closeTop(); return; }
     if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') { const b = $('.panel:last-child .primary'); if (b) b.click(); } return; }
     if (minigame) { if (['Space', 'KeyE', 'Enter', 'KeyJ'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); minigame.stop(); } return; }
     if (dialogOpen) {
@@ -691,11 +692,13 @@ G.ui = (function () {
     const p = openPanel('menu', '메뉴', `<div class="menu">
       <button class="btn primary" data-a="resume">계속하기</button>
       <button class="btn" data-a="save">저장하기</button>
+      <button class="btn" data-a="export">세이브 내보내기 / 가져오기</button>
       <button class="btn" data-a="settings">설정</button>
       <button class="btn" data-a="help">조작법 · 도움말</button>
       <button class="btn" data-a="title">타이틀로</button></div>`);
     p.querySelector('[data-a=resume]').onclick = () => closePanel(p);
-    p.querySelector('[data-a=save]').onclick = () => { if (G.saveGame()) toast('저장했습니다. (불러오면 가게에서 시작합니다)', 'good'); closePanel(p); };
+    p.querySelector('[data-a=save]').onclick = () => { if (G.saveGame()) toast(`슬롯 ${G.slot}에 저장했습니다. (불러오면 가게에서 시작합니다)`, 'good'); closePanel(p); };
+    p.querySelector('[data-a=export]').onclick = () => { G.saveGame(); exportPanel(); };
     p.querySelector('[data-a=settings]').onclick = () => settings();
     p.querySelector('[data-a=help]').onclick = () => help();
     p.querySelector('[data-a=title]').onclick = () => { closeAll(); G.game.toTitle(); };
@@ -712,29 +715,97 @@ G.ui = (function () {
   }
 
   // ---------- title & new game ----------
+  function fmtPlay(sec) { const m = Math.floor((sec || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; }
   function title() {
     showHUD(false);
     closeAll(); hideDialog();
+    toasts.innerHTML = ''; hint(null);
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu"><button class="btn primary" data-a="new">새로운 이야기</button>${has ? '<button class="btn" data-a="cont">이어하기</button>' : ''}<button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.2 · 마우스/키보드/게임패드</div>`);
+      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.3 · 마우스/키보드/게임패드</div>`);
     root.appendChild(o);
     overlayBusy++;
+    const leave = () => { o.remove(); overlayBusy--; };
     o.querySelector('[data-a=new]').onclick = () => {
       G.audio.init();
-      if (has && !confirm('저장된 진행 상황을 지우고 새로 시작할까요?')) return;
-      nameInput((name) => { o.remove(); overlayBusy--; G.game.newGame(name); });
+      slotPicker('new', (slot) => nameInput((name) => { leave(); G.game.newGame(name, slot); }));
     };
     const c = o.querySelector('[data-a=cont]');
-    if (c) c.onclick = () => { G.audio.init(); o.remove(); overlayBusy--; G.game.continueGame(); };
+    if (c) c.onclick = () => { G.audio.init(); slotPicker('load', (slot) => { leave(); G.game.continueGame(slot); }); };
+    o.querySelector('[data-a=imp]').onclick = () => { G.audio.init(); importPanel((st) => slotPicker('import', (slot) => { leave(); G.slot = slot; G.state = st; G.saveGame(); G.game.continueGame(slot); })); };
     o.querySelector('[data-a=set]').onclick = () => { G.audio.init(); settings(); };
   }
-  function nameInput(cb) {
-    const p = openPanel('name', '상점 주인의 이름', `<div class="namein"><p>할머니의 가게를 물려받을 당신의 이름은?</p><input type="text" maxlength="8" value="리오" id="nm"><button class="btn primary">시작하기</button></div>`);
-    const inp = p.querySelector('#nm'); inp.focus(); inp.select();
-    p.querySelector('.primary').onclick = () => { const v = inp.value.trim() || '리오'; closePanel(p); cb(v); };
+  // mode: new | load | import
+  function slotPicker(mode, onPick) {
+    const head = { new: '어느 슬롯에서 새로 시작할까요?', load: '어느 이야기를 이어 갈까요?', import: '가져온 세이브를 어느 슬롯에 둘까요?' }[mode];
+    const p = openPanel('slots', '세이브 슬롯', '', { cls: 'wide' });
+    let armed = null; // slot waiting for overwrite / delete confirmation
+    const render = () => {
+      let html = `<p class="slothead">${head}</p><div class="svslots">`;
+      for (let i = 1; i <= G.SLOTS; i++) {
+        const inf = G.slotInfo(i);
+        const desc = !inf ? '<span class="dim">빈 슬롯</span>' : inf.broken ? '<span class="bad">읽을 수 없는 세이브</span>'
+          : `<b>${esc(inf.name)}</b> · ${inf.day}일차 · ${inf.gold.toLocaleString()} G<br><small>${inf.ending ? '엔딩 이후 · ' : ''}플레이 ${fmtPlay(inf.playTime)}</small>`;
+        const canPick = mode === 'load' ? inf && !inf.broken : true;
+        const needConfirm = mode !== 'load' && inf;
+        const label = armed === 'pick' + i ? '덮어쓰기 확인' : mode === 'load' ? '불러오기' : inf ? '덮어쓰기' : '선택';
+        html += `<div class="svslot"><span class="sn">${i}</span><div class="si">${desc}</div>
+          <button class="btn ${armed === 'pick' + i ? 'danger' : 'primary'}" data-pick="${i}" ${canPick ? '' : 'disabled'} data-confirm="${needConfirm ? 1 : 0}">${label}</button>
+          ${inf ? `<button class="btn small ${armed === 'del' + i ? 'danger' : ''}" data-del="${i}">${armed === 'del' + i ? '정말 지울까요?' : '지우기'}</button>` : ''}</div>`;
+      }
+      html += '</div>';
+      refreshPanel(p, html);
+      p.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => {
+        const i = +b.dataset.pick;
+        if (b.dataset.confirm === '1' && armed !== 'pick' + i) { armed = 'pick' + i; G.audio.sfx('ui'); render(); return; }
+        closePanel(p); onPick(i);
+      }));
+      p.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
+        const i = +b.dataset.del;
+        if (armed !== 'del' + i) { armed = 'del' + i; G.audio.sfx('ui'); render(); return; }
+        G.deleteSlot(i); armed = null; G.audio.sfx('break'); toast(`슬롯 ${i}을 지웠습니다.`, 'info');
+        if (mode === 'load' && !G.hasSave()) { closePanel(p); G.game.toTitle(); return; }
+        render();
+      }));
+    };
+    render();
   }
-
+  function importPanel(onOk) {
+    const p = openPanel('import', '세이브 가져오기', '', { cls: 'wide' });
+    refreshPanel(p, `<div class="ioside"><p>다른 기기에서 「세이브 내보내기」로 받은 코드(FS1:로 시작)를 붙여 넣으세요.</p>
+      <textarea id="imp" rows="5" spellcheck="false" placeholder="FS1:..."></textarea><div class="iorow"><button class="btn primary" data-ok>가져오기</button><span class="iomsg"></span></div></div>`);
+    p.querySelector('[data-ok]').onclick = () => {
+      const st = G.importSave(p.querySelector('#imp').value);
+      if (!st) { p.querySelector('.iomsg').textContent = '코드를 읽을 수 없어요. 처음부터 끝까지 빠짐없이 복사했는지 확인해 주세요.'; G.audio.sfx('fail'); return; }
+      closePanel(p); onOk(st);
+    };
+  }
+  function exportPanel() {
+    let code = '';
+    try { code = G.exportSave(); } catch (e) { code = ''; }
+    const p = openPanel('export', '세이브 내보내기', '', { cls: 'wide' });
+    refreshPanel(p, `<div class="ioside"><p>아래 코드를 복사해 두면 다른 브라우저나 기기에서 「세이브 가져오기」로 이어 할 수 있어요.</p>
+      <textarea id="exp" rows="5" readonly spellcheck="false"></textarea><div class="iorow"><button class="btn primary" data-copy>복사하기</button><button class="btn" data-imp>다른 세이브 가져오기</button><span class="iomsg"></span></div></div>`);
+    const ta = p.querySelector('#exp'); ta.value = code;
+    ta.onclick = () => ta.select();
+    p.querySelector('[data-copy]').onclick = async () => {
+      ta.select();
+      let ok = false;
+      try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } }
+      p.querySelector('.iomsg').textContent = ok ? '복사했어요!' : '자동 복사가 막혀 있어요. 선택된 코드를 직접 복사해 주세요 (Ctrl+C).';
+    };
+    p.querySelector('[data-imp]').onclick = () => importPanel((st) => {
+      closeAll();
+      G.state = st; G.saveGame(); G.game.continueGame(G.slot, st);
+      toast('세이브를 가져왔습니다.', 'good');
+    });
+  }
+  function nameInput(cb) {
+    const p = openPanel('name', '상점 주인의 이름', `<div class="namein"><p>할머니의 가게를 물려받을 당신의 이름은?</p><input type="text" maxlength="8" value="리오" id="nm" autocomplete="off"><button class="btn primary">시작하기</button><small class="dim">최대 8자 · 기호 &lt; &gt; " ' 등은 쓸 수 없어요</small></div>`);
+    const inp = p.querySelector('#nm'); inp.focus(); inp.select();
+    const go = () => { const v = G.cleanName(inp.value); closePanel(p); cb(v); };
+    p.querySelector('.primary').onclick = go;
+  }
   // ---------- touch controls ----------
   function setupTouch() {
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;

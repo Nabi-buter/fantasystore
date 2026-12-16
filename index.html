@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
   <title>Fantasy Store — 황혼상점</title>
   <meta name="claude:search" content="Fantasy Store is a pixel-art shop management RPG played in the browser. You gather herbs, chop trees, fight slimes and explore mines and ruins, craft potions and gear, then sell them to heroes by day and to monsters by night. Cozy fantasy shopkeeper game in the vein of farming and dungeon-crawling sims, with haggling, requests and a story.">
@@ -26,9 +28,6 @@
   <script src="src/expansion.js"></script>
   <script src="src/decor.js"></script>
   <script src="src/game.js"></script>
-  <script>
-    (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('12px Galmuri11'), document.fonts.load('bold 12px Galmuri11')]).catch(() => {}) : Promise.resolve())
-      .then(() => G.game.boot());
-  </script>
+  <script src="src/boot.js"></script>
 </body>
 </html>

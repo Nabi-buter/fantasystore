@@ -51,9 +51,10 @@ G.game = (function () {
     G.audio.playMusic('title');
     G.ui.title();
   }
-  async function newGame(name) {
-    try { localStorage.removeItem(G.SAVE_KEY); } catch (e) {}
-    G.state = G.newState(name);
+  async function newGame(name, slot) {
+    G.slot = slot || G.slot || 1;
+    G.deleteSlot(G.slot);
+    G.state = G.newState(G.cleanName(name));
     Object.keys(cache).forEach((k) => delete cache[k]);
     mode = 'play';
     G.state.trend = 8;
@@ -66,8 +67,9 @@ G.game = (function () {
     await G.story.intro();
     G.saveGame();
   }
-  function continueGame() {
-    const s = G.loadGame();
+  function continueGame(slot, imported) {
+    if (slot) G.slot = slot;
+    const s = imported || G.loadGame();
     if (!s) { toTitle(); return; }
     G.state = s;
     Object.keys(cache).forEach((k) => delete cache[k]);
@@ -214,14 +216,17 @@ G.game = (function () {
       setMap(getMap('shop'), 32, 104);
       G.world.player.dir = 'down';
       try { await G.ui.daySummary(today); } catch (e) { console.error(e); }
+      if (mode !== 'play') return; // went back to the title meanwhile
       G.saveGame();
       updateMusic();
       await G.ui.fade(false, 1);
     } catch (e) {
       console.error(e);
     } finally {
-      G.ui.closeAll(); G.ui.fade(false, 0.4); sleeping = false;
+      if (mode === 'play') G.ui.closeAll();
+      G.ui.fade(false, 0.4); sleeping = false;
     }
+    if (mode !== 'play') return;
     if (late) await G.cutscene.run(async (cs) => { await cs.say('moka', '새벽 2시까지 밖에 있다니, 제정신이야? 쓰러진 걸 내가 끌고 왔다고. 오늘은 기력이 좀 부족할 거야.'); });
     await G.story.morningEvents();
     G.ui.updateHUD();

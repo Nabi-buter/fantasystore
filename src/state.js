@@ -18,27 +18,148 @@ G.newState = function (name) {
   };
 };
 
-G.saveGame = function () {
-  try {
-    const S = G.state;
-    S.location = G.world && G.world.map ? (G.world.map.type === 'shop' ? 'shop' : 'shop') : 'shop';
-    localStorage.setItem(G.SAVE_KEY, JSON.stringify(S));
-    return true;
-  } catch (e) { console.error(e); return false; }
+// ---------------- save slots, validation, import / export ----------------
+G.SLOTS = 3;
+G.slot = 1;
+G.slotKey = (n) => (n === 1 ? G.SAVE_KEY : G.SAVE_KEY + '_s' + n); // slot 1 keeps the legacy key
+G.cleanName = function (v) {
+  const s = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f<>"'`&\\/{}\[\]]/g, '').replace(/\s+/g, ' ').trim();
+  return Array.from(s).slice(0, 8).join('') || '리오';
 };
-G.loadGame = function () {
-  try {
-    const raw = localStorage.getItem(G.SAVE_KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw);
-    const base = G.newState(s.name);
-    for (const k in base) if (s[k] === undefined) s[k] = base[k];
-    if (s.tools.rod === undefined) s.tools.rod = 0;
-    if (s.event === undefined) s.event = G.D.eventOf(s.day);
+(function () {
+  const BAD = /[\u0000-\u001f\u007f<>"'`\\]/;
+  const BADG = /[\u0000-\u001f\u007f<>"'`\\]/g;
+  const FORBID = { __proto__: 1, constructor: 1, prototype: 1 };
+  // generic deep clean: plain data only, no markup characters, bounded size
+  function deep(v, depth) {
+    if (v === null) return null;
+    const t = typeof v;
+    if (t === 'number') return Number.isFinite(v) ? Math.max(-1e12, Math.min(1e12, v)) : 0;
+    if (t === 'boolean') return v;
+    if (t === 'string') return v.replace(BADG, '').slice(0, 80);
+    if (t !== 'object' || depth > 6) return undefined;
+    if (Array.isArray(v)) return v.slice(0, 500).map((x) => { const d = deep(x, depth + 1); return d === undefined ? null : d; });
+    const o = {};
+    let n = 0;
+    for (const k of Object.keys(v)) {
+      if (++n > 3000) break;
+      if (FORBID[k] || BAD.test(k) || k.length > 60) continue;
+      const d = deep(v[k], depth + 1);
+      if (d !== undefined) o[k] = d;
+    }
+    return o;
+  }
+  const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  const sameShape = (a, b) => (Array.isArray(b) ? Array.isArray(a) : isObj(b) ? isObj(a) : typeof a === typeof b && a !== null);
+  const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v || 0)));
+  const num = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : a));
+  G.sanitizeState = function (raw) {
+    if (!isObj(raw)) return null;
+    const s = deep(raw, 0);
+    const base = G.newState();
+    for (const k in base) if (base[k] !== null && !sameShape(s[k], base[k])) s[k] = base[k];
+    for (const k of ['tools', 'rep', 'req', 'board', 'story', 'deepest', 'stats', 'today', 'decor'])
+      for (const kk in base[k]) if (!sameShape(s[k][kk], base[k][kk])) s[k][kk] = base[k][kk];
+    const D = G.D;
+    s.name = G.cleanName(s.name);
+    s.day = int(s.day, 1, 99999);
+    s.time = num(s.time, 5 * 60, 26 * 60 - 1);
+    s.gold = int(s.gold, 0, 999999999);
+    s.maxHp = int(s.maxHp, 10, 99); s.hp = num(s.hp, 1, s.maxHp);
+    s.maxStam = int(s.maxStam, 50, 999); s.stam = num(s.stam, 0, s.maxStam);
+    s.playTime = num(s.playTime, 0, 1e9);
+    s.tools = { axe: int(s.tools.axe, 1, 3), pick: int(s.tools.pick, 0, 3), sword: int(s.tools.sword, 1, 3), rod: int(s.tools.rod, 0, 3) };
+    const inv = {};
+    for (const k in s.inv) {
+      const [id, q] = k.split('#');
+      if (!D.items[id] || (q !== undefined && !/^[23]$/.test(q))) continue;
+      const n = int(s.inv[k], 0, 99999);
+      if (n > 0) inv[k] = n;
+    }
+    s.inv = inv;
+    const disp = new Array(8).fill(null);
+    for (let i = 0; i < 8; i++) {
+      const d = s.displays[i];
+      if (!isObj(d) || typeof d.key !== 'string') continue;
+      const [id, q] = d.key.split('#');
+      if (!D.items[id] || (q !== undefined && !/^[23]$/.test(q))) continue;
+      disp[i] = { key: d.key, price: int(d.price, 1, 9999999) };
+    }
+    s.displays = disp;
+    s.rep = { day: num(s.rep.day, 0, 1e7), night: num(s.rep.night, 0, 1e7) };
+    s.story.step = int(s.story.step, 0, 14);
+    s.deepest = { mine: int(s.deepest.mine, 0, 6), ruins: int(s.deepest.ruins, 0, 20) };
+    for (const k in s.stats) s.stats[k] = num(s.stats[k], 0, 1e12);
+    for (const k in s.today) s.today[k] = num(s.today[k], -1e9, 1e12);
+    for (const k in s.aff) s.aff[k] = num(s.aff[k], 0, 10);
+    for (const k in s.crafted) s.crafted[k] = int(s.crafted[k], 0, 1e9);
+    for (const k in s.flags) if (s.flags[k] !== null && typeof s.flags[k] === 'object') delete s.flags[k];
+    for (const k in s.upgrades) s.upgrades[k] = !!s.upgrades[k];
+    s.trend = int(s.trend, 0, D.trends.length - 1);
+    if (s.weather !== 'rain') s.weather = 'clear';
+    if (!D.events[s.event]) s.event = D.eventOf ? D.eventOf(s.day) : null;
+    if (!D.events[s.event]) s.event = null;
+    // decor (G.decor loads after this file; validate lazily)
+    const okDecor = (id) => !G.decor || !!G.decor.byId[id];
+    const owned = {};
+    for (const k in s.decor.owned) if (okDecor(k)) { const n = int(s.decor.owned[k], 0, 99); if (n) owned[k] = n; }
+    const used = {};
+    const inRange = (pl) => Number.isInteger(pl.tx) && Number.isInteger(pl.ty) && pl.tx >= 1 && pl.tx <= 20 && pl.ty >= 0 && pl.ty <= 11;
+    s.decor.placed = s.decor.placed.filter((pl) => isObj(pl) && okDecor(pl.id) && inRange(pl)).slice(0, 60).map((pl) => ({ id: pl.id, tx: pl.tx, ty: pl.ty }))
+      .filter((pl) => { used[pl.id] = (used[pl.id] || 0) + 1; return used[pl.id] <= (owned[pl.id] || 0); });
+    s.decor.owned = owned;
+    s.shopOpen = null;
+    s.location = 'shop';
+    s.version = 1;
     return s;
-  } catch (e) { return null; }
-};
-G.hasSave = () => { try { return !!localStorage.getItem(G.SAVE_KEY); } catch (e) { return false; } };
+  };
+  G.saveGame = function () {
+    try {
+      const S = G.state;
+      S.location = 'shop';
+      localStorage.setItem(G.slotKey(G.slot), JSON.stringify(S));
+      return true;
+    } catch (e) { console.error(e); return false; }
+  };
+  G.loadGame = function (slot) {
+    try {
+      const raw = localStorage.getItem(G.slotKey(slot || G.slot));
+      if (!raw) return null;
+      return G.sanitizeState(JSON.parse(raw));
+    } catch (e) { console.warn('save could not be read:', e.message); return null; }
+  };
+  G.hasSave = (slot) => {
+    try {
+      if (slot) return !!localStorage.getItem(G.slotKey(slot));
+      for (let i = 1; i <= G.SLOTS; i++) if (localStorage.getItem(G.slotKey(i))) return true;
+    } catch (e) { /* storage blocked */ }
+    return false;
+  };
+  G.slotInfo = (slot) => {
+    const s = G.loadGame(slot);
+    if (!s) return G.hasSave(slot) ? { broken: true } : null;
+    return { name: s.name, day: s.day, gold: s.gold, step: s.story.step, playTime: s.playTime, ending: !!s.flags.ending_done };
+  };
+  G.deleteSlot = (slot) => { try { localStorage.removeItem(G.slotKey(slot)); } catch (e) { /* ignore */ } };
+  // portable text code: "FS1:" + base64(utf-8 JSON)
+  G.exportSave = function () {
+    const json = JSON.stringify(G.state);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return 'FS1:' + btoa(bin);
+  };
+  G.importSave = function (text) {
+    try {
+      const t = String(text || '').trim().replace(/\s+/g, '');
+      if (!t.startsWith('FS1:') || t.length > 2000000) return null;
+      const bin = atob(t.slice(4));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return G.sanitizeState(JSON.parse(new TextDecoder().decode(bytes)));
+    } catch (e) { return null; }
+  };
+})();
 
 // ---------------- inventory ----------------
 G.QMULT = [1, 1, 1.25, 1.6];

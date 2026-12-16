@@ -259,3 +259,4 @@ kbd { display: inline-block; background: #e8dcc0; color: var(--ink); padding: 0 
 .fg-prog { width: 340px; height: 8px; background: #3a2a4a; border: 2px solid var(--ink); }
 .fg-prog i { display: block; height: 100%; width: 30%; background: #f0c040; }
 .fishg .good { color: #8ae0a0; }
+#panels.over { z-index: 42; }

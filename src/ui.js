@@ -91,6 +91,12 @@ G.ui = (function () {
     if (panels.length) {
       if (e.code === 'Escape' || (e.code === 'KeyI' && top().name === 'bag') || (e.code === 'KeyQ' && top().name === 'quest') || (e.code === 'KeyL' && top().name === 'ledger') || (e.code === 'Tab' && top().name === 'bag')) {
         e.preventDefault(); e.stopPropagation(); closeTop();
+        return;
+      }
+      // confirm-style panels (summaries): Enter / Space / E presses the OK button
+      if (['Enter', 'Space', 'KeyE'].includes(e.code)) {
+        const ok = top().querySelector('[data-ok]');
+        if (ok && !(e.target && e.target.tagName === 'BUTTON')) { e.preventDefault(); e.stopPropagation(); ok.click(); }
       }
       return;
     }
@@ -673,7 +679,8 @@ G.ui = (function () {
       const S = G.state;
       const tr = G.D.trends[S.trend];
       const p = openPanel('sleep', `${d.day}일차 결산`, `<div class="sum"><div class="sum-row"><span>오늘의 매출</span><b class="gold">${d.earned.toLocaleString()} G</b></div><div class="sum-row"><span>판매한 물건</span><b>${d.sold}개</b></div><div class="sum-row"><span>명성 변화</span><b>${d.rep >= 0 ? '+' : ''}${d.rep.toFixed(1)}</b></div>
-        <hr><p class="news"><b>📰 내일의 소식</b><br>${esc(tr.text)}</p>${S.weather === 'rain' ? '<p class="small">🌧 내일은 비 예보. 손님이 조금 줄어든다.</p>' : ''}${G.D.events[S.event] ? `<p class="small">${G.D.events[S.event].icon} <b>${esc(G.D.events[S.event].name)}</b> — ${esc(G.D.events[S.event].desc)}</p>` : ''}<button class="btn primary" data-ok>다음 날로</button></div>`, { onClose: res });
+        <hr><p class="news"><b>📰 내일의 소식</b><br>${esc(tr.text)}</p>${S.weather === 'rain' ? '<p class="small">🌧 내일은 비 예보. 손님이 조금 줄어든다.</p>' : ''}${G.D.events[S.event] ? `<p class="small">${G.D.events[S.event].icon} <b>${esc(G.D.events[S.event].name)}</b> — ${esc(G.D.events[S.event].desc)}</p>` : ''}<button class="btn primary" data-ok>다음 날로 <small>(Enter)</small></button></div>`, { onClose: () => { panelLayer.classList.remove('over'); res(); } });
+      panelLayer.classList.add('over'); // above the sleep fade
       p.querySelector('[data-ok]').onclick = () => closePanel(p);
     });
   }

@@ -18,7 +18,7 @@ G.D.items = {
   moonflower: { name: '달빛꽃', icon: ['flower', { a: '#a8c0ff', d: '#3e7a50' }], cat: 'mat', value: 15, desc: '밤에만 피어나는 은빛 꽃. 낮에는 봉오리를 닫는다.' },
   leather: { name: '가죽', icon: ['leather', { a: '#a8703a' }], cat: 'mat', value: 14, desc: '멧돼지의 질긴 가죽.' },
   meat: { name: '고기', icon: ['meat', { a: '#d85a5a' }], cat: 'mat', value: 10, desc: '신선한 멧돼지 고기.' },
-  jelly: { name: '슬라임 젤리', icon: ['jelly', { a: '#6cc84a' }], cat: 'mat', value: 6, desc: '말랑말랑. 물약을 굳히는 데 쓴다.' },
+  jelly: { name: '슬라임 젤리', icon: ['jelly', { a: '#6cc84a' }], cat: 'mat', value: 6, desc: '말랑말랑. 숲의 마력이 고여 생긴 야생 슬라임에서 나온다. 물약을 굳히는 데 쓴다.' },
   bat_wing: { name: '박쥐 날개', icon: ['wing', { a: '#5a3a6a' }], cat: 'mat', value: 10, desc: '동굴 박쥐의 날개. 밤의 종족이 즐기는 재료.' },
   iron: { name: '철광석', icon: ['ore', { a: '#d08a4a' }], cat: 'mat', value: 14, desc: '광산에서 캔 철광석. 무기와 도구의 재료.' },
   crystal: { name: '수정', icon: ['crystal', { a: '#7ae8ff' }], cat: 'mat', value: 28, desc: '마력을 품은 푸른 수정.' },
@@ -29,7 +29,7 @@ G.D.items = {
 
   // ---- crafted goods ----
   potion: { name: '회복 물약', icon: ['potion', { a: '#e84a5a' }], cat: 'potion', value: 38, taste: { day: 1.3, night: 0.9 }, heal: 5, desc: '상처를 낫게 하는 붉은 물약. 모험가의 필수품.' },
-  jam: { name: '산딸기 잼', icon: ['jar', { a: '#d83a5a', d: '#c8a070' }], cat: 'food', value: 30, taste: { day: 1.0, night: 1.25 }, heal: 2, stam: 20, desc: '달콤한 잼. 슬라임과 고블린 아이들이 특히 좋아한다는 소문.' },
+  jam: { name: '산딸기 잼', icon: ['jar', { a: '#d83a5a', d: '#c8a070' }], cat: 'food', value: 30, taste: { day: 1.0, night: 1.25 }, heal: 2, stam: 20, desc: '달콤한 잼. 고블린 아이들과 하피들이 특히 좋아한다는 소문.' },
   moontea: { name: '달빛 차', icon: ['cup', { a: '#9ab0ff' }], cat: 'food', value: 46, taste: { day: 0.8, night: 1.5 }, stam: 45, desc: '달빛꽃을 우린 차. 밤의 종족에게는 고향의 맛.' },
   stew: { name: '고기 스튜', icon: ['bowl', { a: '#c86a3a' }], cat: 'food', value: 52, taste: { day: 1.1, night: 1.4 }, heal: 4, stam: 30, desc: '뜨끈하고 든든한 스튜. 늑대인간들의 소울푸드.' },
   skewer: { name: '버섯 꼬치', icon: ['skewer', { a: '#d84a3a', d: '#c86a3a' }], cat: 'food', value: 34, taste: { day: 1.2, night: 1.1 }, heal: 3, stam: 15, desc: '모닥불에 구운 버섯과 고기. 여행자의 간식.' },
@@ -145,7 +145,7 @@ G.D.customerTypes = {
     { id: 'orc', name: '오크', budget: 1.0, likes: ['food', 'armor', 'weapon'], w: 2, gen: (r) => ({ skin: r.pick(['#6a9a4a', '#5a8a5a', '#7a8a4a']), hair: '#2a2020', hairStyle: r.pick(['bald', 'pony', 'short']), tusks: true, top: r.pick(['#8a5a3a', '#6a4a3a', '#5a5a6a']), bottom: '#3a3030', body: 'big' }) },
     { id: 'vampire', name: '뱀파이어 귀족', budget: 1.7, likes: ['luxury', 'magic'], w: 1, gen: (r) => ({ skin: '#e8e0f0', hair: r.pick(['#2a2030', '#f4f0ff', '#8a2a3a']), hairStyle: r.pick(['short', 'long']), eyes: '#e83a5a', glow: true, top: '#2a1a3a', bottom: '#1a1a2a', cape: true, capeCol: '#8a1a3a' }) },
     { id: 'werewolf', name: '늑대인간', budget: 1.0, likes: ['food', 'goods', 'armor'], w: 2, gen: (r) => { const fur = r.pick(['#8a8a9a', '#6a5a4a', '#a8885a']); return { skin: '#c8a888', hair: fur, hairStyle: 'spiky', ears: 'wolf', tail: true, tailCol: fur, top: r.pick(['#5a4a3a', '#4a5a4a']), bottom: '#3a3a3a', eyes: '#f0c040', glow: true }; } },
-    { id: 'slime', name: '슬라임 시민', budget: 0.55, likes: ['food'], w: 2, gen: (r) => ({ kind: 'blob', skin: r.pick(['#6cc84a', '#4a9ae8', '#ef7ab0', '#e8c040']), blush: true, hat: r.chance(0.3) ? r.pick(['crown', 'bow']) : null }) },
+    { id: 'harpy', name: '하피 우편배달부', budget: 0.8, likes: ['food', 'goods', 'luxury'], w: 2, gen: (r) => { const f = r.pick(['#e8a040', '#7ab0e8', '#e87a9a', '#9ac85a', '#c8a8e8']); return { skin: r.pick(['#f4d4b0', '#e8c8a8', '#f2d8c0']), hair: f, hairStyle: r.pick(['long', 'bob', 'pony']), wings: true, wingCol: f, top: r.pick(['#f4f0e6', '#d8c8a8', '#a8c8d8']), bottom: '#6a5a4a', body: 'small', eyes: '#f0c040', blush: r.chance(0.5) }; } },
     { id: 'demon', name: '마족 신사', budget: 1.4, likes: ['magic', 'luxury', 'potion'], w: 1, gen: (r) => ({ skin: r.pick(['#a888c8', '#c87a7a', '#8a8ab8']), hair: r.pick(['#2a2030', '#e8e0f0']), hairStyle: 'short', horns: r.pick(['small', 'big']), hornCol: r.pick(['#e8dcc0', '#3a3040']), top: '#3a2a4a', bottom: '#2a2030', tail: r.chance(0.6), tailCol: '#5a3a6a', eyes: '#f0d040', glow: true }) },
   ],
 };

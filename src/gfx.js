@@ -1656,125 +1656,100 @@ G.gfx = (function () {
   }
 
   // The shop building — roof split into sun (gold) and moon (indigo) halves
-  // The Twilight Shop — a two-storey shopfront in the cosy-shop-game tradition
-  // (big display windows full of wares, striped awning, blade sign, upstairs home),
-  // painted in one dusk palette. 112x136, anchored bottom-centre; door, collision and
-  // the exit are where they always were. Night window glow rects live in maps.js.
+  // The Twilight Shop — a small fantasy cottage-shop, same size as the original (112x100):
+  // mossy plum shingle roof with a sun-and-moon dormer, half-timbered plaster over a rubble-stone
+  // base, small leaded windows with shutters, a heavy arched door under a little shingled hood,
+  // and a carved wooden sign on an iron bracket. One dusk palette throughout.
   function shopBuilding() {
     if (cache.shopB) return cache.shopB;
-    const W = 112, H = 136, MID = 56;
+    const W = 112, H = 100, MID = 56;
     const [c, x] = mk(W, H);
     const P = painter(x);
     const C = {
-      roof: '#74506e', roofD: '#4c3050', roofL: '#96708c', barge: '#5a3c30', bargeL: '#7a5440',
+      roof: '#74506e', roofD: '#4c3050', roofL: '#96708c', moss: '#6a8a52', mossD: '#4e6a40',
       plas: '#e0cfb2', plasS: '#c8b494', tim: '#5a3c30', timL: '#74503e',
-      paint: '#5e7466', paintD: '#46584e', paintL: '#7a9282', trim: '#ece0c4', trimD: '#c8b894',
-      stone: '#8a8494', stoneD: '#5e5868', stoneL: '#aaa4b4',
-      glass: '#3a4658', glassL: '#5a6a80', shine: '#a8c0d8',
-      awnA: '#efe2c4', awnB: '#a85a72', awnBD: '#7e3e56',
+      stone: '#8e8678', stoneD: '#605a50', stoneL: '#aca494',
+      glass: '#4a5a6a', lead: '#2e2a30', shine: '#a8c0d0', wood: '#7a4e34', woodD: '#5a3826', woodL: '#946040',
     };
-    const rect = P;
-    // ---------- foundation & front steps (y 124..135) ----------
-    for (let Y = 124; Y < 135; Y++) for (let X = 6; X < 106; X++) {
-      const r = Math.floor((Y - 124) / 4), off = r % 2 ? 5 : 0;
-      P((Y - 124) % 4 === 3 || (X + off) % 10 === 0 ? C.stoneD : (Y - 124) % 4 === 0 ? C.stoneL : C.stone, X, Y);
+    const disc = (cx, cy, r, col, keep) => { for (let Y = Math.floor(cy - r - 1); Y <= cy + r + 1; Y++) for (let X = Math.floor(cx - r - 1); X <= cx + r + 1; X++) if ((X - cx + 0.5) ** 2 + (Y - cy + 0.5) ** 2 <= r * r && (!keep || keep(X, Y))) P(col, X, Y); };
+    // ---------- foundation (y 90..99) ----------
+    for (let Y = 90; Y < 99; Y++) for (let X = 6; X < 106; X++) {
+      const r = Math.floor((Y - 90) / 3), off = r % 2 ? 4 : 0;
+      P((Y - 90) % 3 === 2 || (X + off) % 8 === 0 ? C.stoneD : (Y - 90) % 3 === 0 ? C.stoneL : C.stone, X, Y);
     }
-    rect('#6a5a56', 44, 124, 24, 3); rect('#8a7a74', 44, 124, 24, 1); rect('#6a5a56', 41, 128, 30, 3); rect('#8a7a74', 41, 128, 30, 1);
-    // ---------- upper storey: plaster + timber (y 52..90) ----------
-    for (let Y = 52; Y < 90; Y++) for (let X = 8; X < 104; X++) P(Y < 57 || (X * 7 + Y * 11) % 31 === 0 ? C.plasS : C.plas, X, Y);
-    const tim = (X, Y, w, h) => { rect(C.tim, X, Y, w, h); rect(C.timL, X, Y, w, 1); };
-    tim(8, 52, 96, 3); tim(8, 86, 96, 4); tim(8, 52, 3, 38); tim(101, 52, 3, 38); tim(MID - 2, 52, 4, 34);
-    for (let k = 0; k < 10; k++) { rect(C.tim, 11 + k, 76 + k, 2, 1); rect(C.tim, 99 - k, 76 + k, 2, 1); rect(C.tim, MID - 4 - k, 76 + k, 2, 1); rect(C.tim, MID + 2 + k, 76 + k, 2, 1); }
-    // upstairs windows with shutters and flower boxes
-    for (const wx of [22, 74]) {
-      rect(C.tim, wx - 1, 59, 18, 17); rect(C.glass, wx + 1, 61, 14, 13);
-      rect(C.glassL, wx + 1, 61, 14, 4); rect(C.tim, wx + 7, 61, 2, 13); rect(C.tim, wx + 1, 66, 14, 2); rect(C.shine, wx + 2, 62, 2, 1); rect(C.shine, wx + 10, 62, 2, 1);
-      rect('#d89a6a', wx + 1, 61, 2, 13); rect('#d89a6a', wx + 13, 61, 2, 13); rect('#f0c090', wx + 1, 61, 1, 13); rect('#f0c090', wx + 13, 61, 1, 13); // curtains
-      for (const sx of [wx - 5, wx + 17]) { rect(C.paint, sx, 59, 4, 17); for (let Y = 61; Y < 75; Y += 3) rect(C.paintD, sx, Y, 4, 1); }
-      rect(C.timL, wx - 2, 76, 20, 3); rect(C.tim, wx - 2, 78, 20, 1);
+    // ---------- walls: rubble stone base (y 76..90), plaster + timber above (y 46..76) ----------
+    for (let Y = 46; Y < 76; Y++) for (let X = 8; X < 104; X++) P(Y < 51 || (X * 7 + Y * 11) % 31 === 0 ? C.plasS : C.plas, X, Y);
+    P(C.stoneD, 8, 76, 96, 14);
+    for (let row = 0; row < 3; row++) {
+      let X = 8 + (row % 2 ? 3 : 0) - 3;
+      while (X < 104) {
+        const w = 4 + ((X * 7 + row * 5) % 4), Y = 76 + row * 5, h = 4;
+        const x0 = Math.max(8, X), x1 = Math.min(104, X + w);
+        if (x1 - x0 > 1) { P(C.stone, x0, Y, x1 - x0, h); P(C.stoneL, x0, Y, x1 - x0 - 1, 1); P(C.stoneL, x0, Y, 1, h - 1); }
+        X += w + 1;
+      }
+    }
+    const tim = (X, Y, w, h) => { P(C.tim, X, Y, w, h); P(C.timL, X, Y, w, 1); };
+    tim(8, 46, 96, 2); tim(8, 74, 96, 3); tim(8, 46, 3, 30); tim(101, 46, 3, 30); tim(40, 46, 3, 30); tim(69, 46, 3, 30);
+    for (let k = 0; k < 9; k++) { P(C.tim, 11 + k, 64 + k, 2, 1); P(C.tim, 99 - k, 64 + k, 2, 1); }
+    // ---------- small leaded windows (frame 18x16 at x 18 / 76, y 58; glass 14x12) ----------
+    for (const wx of [18, 76]) {
+      P(C.tim, wx, 58, 18, 16);
+      for (let Y = 60; Y < 72; Y++) for (let X = wx + 2; X < wx + 16; X++) P(((X - wx) + (Y - 60)) % 6 === 0 || ((X - wx) - (Y - 60) + 60) % 6 === 0 ? '#3e3a40' : (X - wx + Y) % 9 < 2 ? '#8aa0b4' : '#6a7e92', X, Y);
+      P(C.shine, wx + 3, 61, 2, 1); P(C.shine, wx + 11, 61, 1, 1);
+      for (const sx of [wx - 4, wx + 18]) { P(C.wood, sx, 58, 4, 16); P(C.woodD, sx, 58, 1, 16); P(C.woodL, sx, 61, 4, 1); P(C.woodL, sx, 69, 4, 1); P('#2e2a30', sx + (sx < wx ? 3 : 0), 62, 1, 1); }
+      P(C.woodL, wx - 1, 74, 20, 2); P(C.woodD, wx - 1, 76, 20, 2);
       const fl = ['#f0a060', '#e8d070', '#c890c8', '#f08a8a'];
-      for (let k = 0; k < 6; k++) { rect('#4e8a44', wx - 1 + k * 3, 74, 2, 2); rect(fl[k % 4], wx - 1 + k * 3, 73, 2, 1); }
+      for (let k = 0; k < 6; k++) { P('#4e8a44', wx + k * 3, 72, 2, 2); P(fl[k % 4], wx + k * 3, 71, 2, 1); }
     }
-    // ---------- gabled roof with emblem window (y 2..54) ----------
-    for (let Y = 4; Y < 55; Y++) {
-      const half = Math.round(4 + 54 * (Y - 4) / 50);
-      for (let X = MID - half; X < MID + half; X++) {
-        if (X < 0 || X >= W) continue;
-        const ry = (Y - 4) % 4, row = Math.floor((Y - 4) / 4), off = row % 2 ? 3 : 0;
+    // ---------- heavy arched door (x 46..66, y 62..90) ----------
+    P(C.stoneD, 44, 60, 24, 30);
+    for (let Y = 60; Y < 90; Y++) { const ins = Y < 64 ? [6, 3, 2, 1][Y - 60] : 0; P(C.stone, 44 + ins, Y, 24 - ins * 2, 1); }
+    for (let Y = 63; Y < 90; Y++) {
+      const ins = Y < 66 ? [5, 3, 1][Y - 63] : 0;
+      for (let X = 47 + ins; X < 65 - ins; X++) P((X - 47) % 6 === 5 ? C.woodD : C.wood, X, Y);
+    }
+    for (const hy of [69, 83]) { P('#2e2a30', 47, hy, 16, 2); P('#5a5458', 47, hy, 16, 1); for (const rx of [49, 53, 57]) P('#8a8488', rx, hy + 1); } // iron straps
+    P('#d8a838', 61, 76, 2, 3); P('#f0d070', 61, 76); // ring handle
+    P('#6a5e54', 44, 90, 24, 3); P('#8a7e72', 44, 90, 24, 1); // threshold step
+    // little shingled hood over the door
+    for (let Y = 54; Y < 61; Y++) { const ins = 60 - Y; for (let X = 40 + ins; X < 72 - ins; X++) P((Y - 54) % 3 === 2 ? C.roofD : (X + Y) % 5 === 0 ? C.roofD : C.roof, X, Y); }
+    P(C.tim, 40, 60, 32, 2); P(C.tim, 41, 62, 2, 3); P(C.tim, 69, 62, 2, 3);
+    // ---------- roof: plum shingles, mossy, overhanging (y 6..48) ----------
+    for (let Y = 6; Y < 49; Y++) {
+      const ins = Math.round(24 * (48 - Y) / 42);
+      for (let X = ins; X < W - ins; X++) {
+        const ry = (Y - 6) % 4, row = Math.floor((Y - 6) / 4), off = row % 2 ? 3 : 0;
         let col = C.roof;
         if (ry === 3) col = C.roofD; else if ((X + off) % 6 === 0) col = C.roofD; else if (ry === 0 && (X + off) % 6 === 1) col = C.roofL;
-        if (X - (MID - half) < 3 || MID + half - X <= 3) col = X - (MID - half) < 1 || MID + half - X <= 1 ? C.barge : C.bargeL; // barge boards
+        if (X - ins < 2 || W - ins - X <= 2) col = C.roofD;
         P(col, X, Y);
       }
     }
-    rect(C.barge, 0, 53, W, 3); rect(C.bargeL, 0, 53, W, 1);
-    for (let X = 6; X < W - 6; X += 6) rect('#b08aa0', X + ((X / 6) % 2 ? 3 : 0), 50, 2, 1); // dusk light on the shingles
-    // gable plaster + round emblem window (sun & moon)
-    for (let Y = 18; Y < 50; Y++) { const half = Math.round(2 + 20 * (Y - 18) / 32); rect(C.plas, MID - half, Y, half * 2, 1); }
-    rect(C.tim, MID - 18, 46, 36, 3);
-    const ex = MID, ey = 34, er = 8;
-    const disc = (cx, cy, r, col, keep) => { for (let Y = Math.floor(cy - r - 1); Y <= cy + r + 1; Y++) for (let X = Math.floor(cx - r - 1); X <= cx + r + 1; X++) if ((X - cx + 0.5) ** 2 + (Y - cy + 0.5) ** 2 <= r * r && (!keep || keep(X, Y))) P(col, X, Y); };
-    disc(ex, ey, er + 1.5, C.tim); disc(ex, ey, er, '#3e2a44');
-    for (let a = 0; a < 7; a++) { const an = Math.PI / 2 + (a + 0.5) * Math.PI / 7; P('#f0c060', Math.round(ex - 3 + Math.cos(an) * 5), Math.round(ey + Math.sin(an) * 5)); }
-    disc(ex - 3, ey, 2.8, '#f09a20'); P('#ffe070', ex - 4, ey - 1, 2, 2);
-    disc(ex + 3, ey, 3.6, '#e8e8ff', (X, Y) => (X - (ex + 5)) ** 2 + (Y - (ey - 1.5)) ** 2 > 10);
-    P('#ffffff', ex + 6, ey - 5); P('#c8c8ff', ex + 5, ey + 5);
-    // chimney (behind the right slope)
-    for (let Y = 6; Y < 28; Y++) for (let X = 82; X < 92; X++) P(Y % 3 === 0 ? '#5a3e3e' : (X + (Math.floor(Y / 3) % 2) * 2) % 4 === 0 ? '#6a4a4a' : X < 84 ? '#9a7272' : '#7a5a5a', X, Y);
-    rect('#4a3a3a', 80, 4, 14, 3); rect('#7a6a6a', 80, 4, 14, 1);
-    // ---------- ground floor shopfront (y 90..124) ----------
-    for (let Y = 90; Y < 124; Y++) for (let X = 8; X < 104; X++) P(Y > 119 ? C.paintD : C.paint, X, Y);
-    for (const px of [8, 42, 67, 101]) { rect(C.trim, px, 96, 3, 28); rect(C.trimD, px + 2, 96, 1, 28); }
-    rect(C.trim, 8, 120, 96, 1);
-    // display windows full of wares
-    const display = (wx, kind) => {
-      rect(C.trim, wx - 1, 100, 30, 21); rect(C.glass, wx, 101, 28, 18);
-      for (let Y = 101; Y < 119; Y++) for (let X = wx; X < wx + 28; X++) if ((X - wx + Y) % 11 < 2) P(C.glassL, X, Y);
-      rect('#7a5236', wx, 110, 28, 1); rect('#7a5236', wx, 118, 28, 1); // shelves
-      if (kind === 'potion') {
-        const cols = ['#e85a8a', '#6ac8e8', '#9ae070', '#c890e8', '#f0c040', '#ff8a5a'];
-        for (let k = 0; k < 6; k++) { const bx = wx + 2 + k * 4, col = cols[k]; rect(col, bx, 106, 3, 4); rect('#e8e8f0', bx + 1, 104, 1, 2); rect('#ffffff', bx, 106); }
-        for (let k = 0; k < 4; k++) { const bx = wx + 3 + k * 6; rect('#c8a070', bx, 114, 4, 4); rect(['#e85a5a', '#9ae070', '#f0c040', '#c890e8'][k], bx + 1, 113, 2, 1); }
-      } else {
-        rect('#c8ccd8', wx + 4, 102, 1, 8); rect('#8a6a3a', wx + 3, 108, 3, 1); rect('#e8ecf4', wx + 4, 102); // sword
-        rect('#a85a3a', wx + 9, 103, 7, 7); rect('#e8c060', wx + 11, 105, 3, 3); // shield
-        rect('#b0f0ff', wx + 19, 104, 3, 5); rect('#ffffff', wx + 20, 104); rect('#7a6ae0', wx + 23, 105, 3, 5); // crystals
-        rect('#6a4a30', wx + 2, 113, 8, 5); rect('#8a6a4a', wx + 3, 113, 6, 1); rect('#e8d8b0', wx + 13, 112, 6, 6); rect('#c8b890', wx + 13, 112, 6, 1); rect('#e8a040', wx + 22, 114, 4, 4);
-      }
-      rect(C.shine, wx + 1, 102, 3, 1); rect(C.shine, wx + 1, 103, 1, 2);
-      rect(C.trimD, wx - 1, 120, 30, 1);
-    };
-    display(13, 'potion'); display(71, 'gear');
-    // door: panelled, with a glass light and a brass bell
-    rect(C.tim, 45, 97, 22, 27); rect('#7a4e34', 47, 99, 18, 25);
-    rect(C.glass, 49, 101, 14, 8); rect(C.glassL, 49, 101, 14, 2); rect('#7a4e34', 55, 101, 2, 8); rect(C.shine, 50, 102, 2, 1);
-    rect('#6a4230', 49, 111, 6, 10); rect('#6a4230', 57, 111, 6, 10); rect('#8a5c40', 49, 111, 6, 1); rect('#8a5c40', 57, 111, 6, 1);
-    rect('#f0c840', 61, 114, 2, 2); rect('#d8a838', 55, 96, 2, 2); // knob, bell
-    // ---------- striped awning (y 88..99) with scalloped hem ----------
-    for (let Y = 88; Y < 97; Y++) for (let X = 4; X < 108; X++) {
-      const stripe = Math.floor((X - 4) / 6) % 2;
-      let col = stripe ? C.awnB : C.awnA;
-      if (Y < 90) col = stripe ? C.awnBD : C.trimD; // fold at the top
-      else if (Y > 94 && (X - 4) % 6 === 5) col = stripe ? C.awnBD : C.trimD;
-      P(col, X, Y);
-    }
-    for (let X = 4; X < 108; X += 6) {
-      const stripe = Math.floor((X - 4) / 6) % 2;
-      for (let k = 0; k < 6; k++) { const d = Math.abs(k - 2.5); P(stripe ? C.awnB : C.awnA, X + k, 97); if (d < 2.6) P(stripe ? C.awnB : C.awnA, X + k, 98); if (d < 1.6) P(stripe ? C.awnBD : C.trimD, X + k, 99); }
-    }
-    rect('#3a2a2a', 4, 88, 1, 12); rect('#3a2a2a', 107, 88, 1, 12); // awning arms
-    // shop name plaque on the awning
-    rect('#5a3c30', 36, 82, 40, 9); rect('#e8d8b0', 37, 83, 38, 7); rect('#f8ecc8', 37, 83, 38, 1);
-    rect('#f09a20', 41, 85, 3, 3); rect('#ffe070', 42, 85); rect('#b8b8f0', 69, 85, 3, 3); rect('#e8d8b0', 70, 84, 2, 2);
-    for (let k = 0; k < 7; k++) rect('#5a3c30', 47 + k * 3, 86, 2, 1); // lettering hint
-    // ---------- blade sign hanging from the left corner ----------
-    rect('#3a2a2a', 0, 60, 11, 1); rect('#3a2a2a', 2, 61, 1, 3); rect('#3a2a2a', 8, 61, 1, 3);
-    rect('#5a3c30', 0, 64, 11, 14); rect('#a85a72', 1, 65, 9, 12); rect('#c87a90', 1, 65, 9, 1);
-    rect('#e8e8f0', 4, 67, 3, 2); rect('#9ae0c0', 3, 69, 5, 6); rect('#ffffff', 4, 70, 1, 2); // potion icon
-    // ---------- wall lanterns by the door ----------
-    for (const lx of [38, 71]) { rect('#3a2a2a', lx, 100, 3, 1); rect('#3a2a2a', lx + 1, 101, 1, 2); rect('#2a2030', lx - 1, 103, 5, 1); rect('#ffd070', lx, 104, 3, 4); rect('#fff4c0', lx + 1, 105, 1, 2); rect('#2a2030', lx - 1, 108, 5, 1); }
-    // ---------- ivy creeping up the right corner ----------
-    for (const [X, Y] of [[103, 70], [102, 74], [104, 77], [102, 81], [103, 85], [101, 92], [103, 104], [102, 110], [104, 116], [102, 121]]) { rect('#4e7a44', X, Y, 3, 2); rect('#6a9a58', X + 1, Y, 1, 1); }
+    P(C.tim, 0, 47, W, 3); P(C.timL, 0, 47, W, 1);
+    // moss on the shingles (fantasy-cottage wear)
+    for (const [X, Y, w] of [[10, 44, 7], [20, 40, 4], [86, 43, 8], [94, 38, 4], [30, 30, 3], [76, 20, 3], [14, 46, 4]]) { P(C.moss, X, Y, w, 2); P(C.mossD, X + 1, Y + 1, w - 2, 1); P('#8aaa6a', X + 1, Y, 1, 1); }
+    // ---------- dormer with the sun-and-moon round window ----------
+    for (let Y = 10; Y < 40; Y++) { const half = Math.round(3 + 14 * (Y - 10) / 30); for (let X = MID - half - 2; X < MID + half + 2; X++) P(X < MID - half || X >= MID + half ? C.roofD : C.plas, X, Y); }
+    for (let Y = 8; Y < 13; Y++) P(C.roofD, MID - 2, Y, 4, 1);
+    P(C.tim, MID - 14, 38, 28, 2);
+    disc(MID, 27, 8.5, C.tim); disc(MID, 27, 7, '#3e2a44');
+    for (let a = 0; a < 7; a++) { const an = Math.PI / 2 + (a + 0.5) * Math.PI / 7; P('#f0c060', Math.round(MID - 3 + Math.cos(an) * 4.6), Math.round(27 + Math.sin(an) * 4.6)); }
+    disc(MID - 3, 27, 2.4, '#f09a20'); P('#ffe070', MID - 4, 26);
+    disc(MID + 3, 27, 3.2, '#e8e8ff', (X, Y) => (X - (MID + 5)) ** 2 + (Y - 25.5) ** 2 > 8);
+    P('#ffffff', MID + 5, 22);
+    // ---------- stone chimney (right slope) ----------
+    for (let Y = 4; Y < 26; Y++) for (let X = 84; X < 93; X++) P(Y % 3 === 0 ? C.stoneD : (X + (Math.floor(Y / 3) % 2) * 3) % 5 === 0 ? C.stoneD : X < 86 ? C.stoneL : C.stone, X, Y);
+    P(C.stoneD, 83, 2, 11, 3); P(C.stoneL, 83, 2, 11, 1);
+    // ---------- carved wooden sign on an iron bracket (left of the door) ----------
+    P('#2e2a30', 0, 51, 13, 1); P('#2e2a30', 11, 49, 1, 3); P('#2e2a30', 10, 50, 1, 1); P('#2e2a30', 2, 52, 1, 2); P('#2e2a30', 9, 52, 1, 2);
+    P(C.woodD, 0, 54, 12, 13); P(C.woodL, 1, 55, 10, 11); P('#a8744c', 1, 55, 10, 1);
+    P('#e8e8f0', 5, 57, 2, 1); P('#9ae0c0', 4, 58, 4, 3); P('#ffffff', 5, 59); // potion
+    P('#f0c840', 4, 62, 4, 3); P('#fff0a0', 4, 62); P('#c89020', 6, 63); // coin
+    // ---------- wall lanterns ----------
+    for (const lx of [38, 71]) { P('#2e2a30', lx, 64, 3, 1); P('#2e2a30', lx + 1, 65, 1, 2); P('#2a2030', lx - 1, 67, 5, 1); P('#ffd070', lx, 68, 3, 4); P('#fff4c0', lx + 1, 69, 1, 2); P('#2a2030', lx - 1, 72, 5, 1); }
+    // ivy at the right corner
+    for (const [X, Y] of [[102, 56], [103, 61], [101, 66], [103, 71], [102, 78], [104, 84]]) { P('#4e7a44', X, Y, 3, 2); P('#6a9a58', X + 1, Y, 1, 1); }
     cache.shopB = outline(c);
     return cache.shopB;
   }

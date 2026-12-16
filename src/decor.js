@@ -229,7 +229,7 @@ G.decor = (function () {
   }
   function exit() {
     if (!mode) return;
-    mode = null;
+    mode = null; pickMode = false;
     window.removeEventListener('keydown', onKey, true);
     const cv = document.getElementById('game');
     cv.removeEventListener('mousemove', onMouse);
@@ -339,7 +339,7 @@ G.decor = (function () {
     if (!mode) return;
     e.preventDefault();
     onMouse(e);
-    if (e.button === 2) pickUp(); else place();
+    if (e.button === 2 || pickMode) pickUp(); else place();
   }
   function noCtx(e) { e.preventDefault(); }
   function refresh() {
@@ -354,8 +354,23 @@ G.decor = (function () {
     panel.innerHTML = `<div class="dtop"><b>꾸미기</b>
       <span class="amb day">☀ ${starStr(sd)}</span><span class="amb night">☾ ${starStr(sn)}</span>
       <span class="keys">방향키 이동 · Enter 놓기 · X 회수 · Q/E 선택 · Esc 끝내기</span></div>
+      <div class="dbtns"><button data-dk="prev">◀ 가구</button><button data-dk="next">가구 ▶</button><button data-dk="pick">회수 모드${pickMode ? ' ON' : ''}</button><button data-dk="exit">끝내기</button></div>
       <div class="dlist">${list}</div>
       <div class="dinfo">${cur ? `<b>${U.esc(cur.p.name)}</b> <em class="${cur.p.style}">${STYLE[cur.p.style]}</em> 분위기 ${cur.p.amb} — ${U.esc(cur.p.desc)}<br>${valid}` : ''}${mode.msg ? `<div class="msg">${U.esc(mode.msg)}</div>` : ''}</div>`;
+    wireButtons();
+  }
+  let pickMode = false; // touch: next tap picks furniture up instead of placing
+  function wireButtons() {
+    if (!panel) return;
+    panel.querySelectorAll('[data-dk]').forEach((b) => (b.onpointerdown = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const k = b.dataset.dk;
+      if (k === 'exit') return exit();
+      if (k === 'pick') { pickMode = !pickMode; return refresh(); }
+      mode.sel += k === 'prev' ? -1 : 1; mode.msg = ''; G.audio.sfx('ui');
+      const cur = current(); if (cur && cur.p.slot === 'wall' && !WALL_COLS.includes(mode.tx)) snapWall(0);
+      refresh();
+    }));
   }
   const STYLE = { day: '낮 취향', night: '밤 취향', both: '황혼 (모두)' };
   const thumbs = {};

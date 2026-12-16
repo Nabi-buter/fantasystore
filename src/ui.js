@@ -57,7 +57,7 @@ G.ui = (function () {
       <div id="panels"></div>
       <div id="dialog" class="hidden"><div class="d-port"><img id="d-img"></div><div class="d-body"><div class="d-name" id="d-name"></div><div class="d-text" id="d-text"></div><div class="d-choices" id="d-choices"></div><div class="d-next" id="d-next">▼</div></div></div>
       <div id="fade"></div>
-      <div id="touch" class="hidden"><div id="t-stick"><i></i></div><div id="t-btns"><b data-a="action">공격</b><b data-a="interact">E</b><b data-a="dodge">구르기</b><b data-a="bag">가방</b></div></div>`;
+      <div id="touch" class="hidden"><div id="t-stick"><i></i></div><div id="t-btns"><b data-a="action">공격</b><b data-a="interact">E</b><b data-a="dodge">구르기</b><b data-a="bag">가방</b></div><div id="t-top"><b data-a="menu">☰ 메뉴</b><b data-a="quest">일지</b><b data-a="ledger">장부</b><b data-a="heal">회복</b><b data-a="decor">꾸미기</b></div></div>`;
     hud = $('#hud'); panelLayer = $('#panels'); dlg = $('#dialog'); toasts = $('#toasts'); hintEl = $('#hint'); fadeEl = $('#fade'); bannerEl = $('#banner');
     dlg.addEventListener('click', () => advance());
     window.addEventListener('keydown', onKey, true);
@@ -813,6 +813,7 @@ G.ui = (function () {
     if (!isTouch) return;
     const t = $('#touch');
     t.classList.remove('hidden');
+    document.body.classList.add('touch');
     const stick = $('#t-stick'), knob = stick.querySelector('i');
     let sid = null, cx = 0, cy = 0;
     stick.addEventListener('pointerdown', (e) => { sid = e.pointerId; const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; stick.setPointerCapture(sid); mv(e); });

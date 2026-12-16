@@ -299,3 +299,13 @@ em.day, .dstyle.day { color: #f0c840; } em.night, .dstyle.night { color: #b8a0ff
 .namein small { display: block; margin-top: 4px; font-size: 9px; }
 .bad { color: var(--bad); }
 .svslot .btn { white-space: nowrap; flex: none; }
+
+/* ---------- touch extras ---------- */
+#t-top { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: auto; }
+#t-top b { padding: 3px 7px; background: rgba(40, 30, 60, .7); border: 2px solid rgba(255, 220, 150, .45); font-size: 10px; touch-action: none; white-space: nowrap; }
+body.touch .hud-keys { display: none; }
+body.touch #toasts { left: 150px; bottom: 30px; max-width: 300px; }
+.decorbar .dbtns { display: none; gap: 4px; margin-top: 4px; pointer-events: auto; }
+body.touch .decorbar .dbtns { display: flex; }
+body.touch .decorbar .keys { display: none; }
+.decorbar .dbtns button { font: inherit; font-size: 11px; padding: 3px 8px; background: #3a2a56; color: #fff; border: 1px solid #8a6aaa; }

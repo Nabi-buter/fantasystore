@@ -636,7 +636,7 @@ G.game = (function () {
         let dx = 0;
         ctx.drawImage(o.spr, Math.round(o.x - o.spr.width / 2 + dx), Math.round(o.y - o.spr.height));
         if (o.interact === 'pedestal') drawPedestalItem(o);
-        if (o.name === 'shop' && (G.time.isNightSide() || G.time.abs() >= 18 * 60)) for (const [wx, wy] of G.world.map.shopWindows) { ctx.fillStyle = '#ffcf70'; ctx.fillRect(wx + 2, wy + 2, 14, 12); ctx.fillStyle = '#fff0c0'; ctx.fillRect(wx + 3, wy + 3, 3, 2); ctx.fillStyle = '#5e3a24'; ctx.fillRect(wx + 8, wy + 2, 2, 12); ctx.fillRect(wx + 2, wy + 7, 14, 2); }
+        if (o.name === 'shop' && (G.time.isNightSide() || G.time.abs() >= 18 * 60)) { ctx.globalAlpha = 0.55; ctx.fillStyle = '#ffc860'; for (const [wx, wy, ww, wh] of G.world.map.shopWindows) ctx.fillRect(wx, wy, ww, wh); ctx.globalAlpha = 1; }
         if (o.opened) { ctx.fillStyle = '#2a1a10'; ctx.fillRect(o.x - 7, o.y - 13, 14, 3); }
         break;
       }
@@ -796,7 +796,7 @@ G.game = (function () {
       lights.push({ x: p.x, y: p.y - 10, r, flick: 1 });
     }
     for (const L of m.lights) { if (L.node && !L.node.alive) continue; lights.push(L); }
-    if (m.type === 'crossroads' && G.time.isNightSide()) for (const [wx, wy] of m.shopWindows) lights.push({ x: wx + 9, y: wy + 8, r: 34, col: '#ffc070', flick: 1 });
+    if (m.type === 'crossroads' && G.time.isNightSide()) for (const [wx, wy, ww, wh] of m.shopWindows) lights.push({ x: wx + ww / 2, y: wy + wh / 2, r: 18 + ww * 0.6, col: '#ffc070', flick: 1 });
     for (const o of m.objects) if (o.kind === 'node' && o.alive && o.type === 'moonflower' && G.maps.isNight()) lights.push({ x: o.x, y: o.y - 8, r: 16, col: '#a8c0ff' });
     for (const e of G.world.enemies) { if (e.type.startsWith('shade') || e.type === 'rift_heart') lights.push({ x: e.x, y: e.y - 10, r: e.d.boss ? 60 : 18, col: '#c040e0' }); else if (e.d.glow) lights.push({ x: e.x, y: e.y - 16, r: 22, col: e.d.glow, flick: 1 }); }
     for (const b of G.world.projectiles) lights.push({ x: b.x, y: b.y, r: 12, col: b.col });

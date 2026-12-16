@@ -1656,119 +1656,125 @@ G.gfx = (function () {
   }
 
   // The shop building — roof split into sun (gold) and moon (indigo) halves
-  // The Twilight Shop: one half-timbered house in a single dusk palette —
-  // plum shingles, warm sand plaster, walnut timber, sage shutters — neither day nor night.
-  // The only nod to both sides is the sun-and-moon emblem in the gable.
-  // Footprint (door, windows, collision) is unchanged: 112 wide, bottom-centre anchor.
+  // The Twilight Shop — a two-storey shopfront in the cosy-shop-game tradition
+  // (big display windows full of wares, striped awning, blade sign, upstairs home),
+  // painted in one dusk palette. 112x136, anchored bottom-centre; door, collision and
+  // the exit are where they always were. Night window glow rects live in maps.js.
   function shopBuilding() {
     if (cache.shopB) return cache.shopB;
-    const W = 112, H = 112, MID = 56;
+    const W = 112, H = 136, MID = 56;
     const [c, x] = mk(W, H);
     const P = painter(x);
-    const day = () => true; // unified palette (kept as a hook)
-    const pal = {
-      roofD: ['#74506e', '#4c3050', '#96708c'], roofN: ['#74506e', '#4c3050', '#96708c'],
-      plasD: '#e0cfb2', plasDs: '#c8b494', plasN: '#e0cfb2', plasNs: '#c8b494',
-      timD: '#5a3c30', timN: '#5a3c30', stone: '#8a8494', stoneD: '#5e5868', stoneL: '#aaa4b4',
+    const C = {
+      roof: '#74506e', roofD: '#4c3050', roofL: '#96708c', barge: '#5a3c30', bargeL: '#7a5440',
+      plas: '#e0cfb2', plasS: '#c8b494', tim: '#5a3c30', timL: '#74503e',
+      paint: '#5e7466', paintD: '#46584e', paintL: '#7a9282', trim: '#ece0c4', trimD: '#c8b894',
+      stone: '#8a8494', stoneD: '#5e5868', stoneL: '#aaa4b4',
+      glass: '#3a4658', glassL: '#5a6a80', shine: '#a8c0d8',
+      awnA: '#efe2c4', awnB: '#a85a72', awnBD: '#7e3e56',
     };
-    // ---------- stone foundation (y 99..110) ----------
-    for (let Y = 99; Y < 111; Y++) for (let X = 6; X < 106; X++) {
-      const row = Math.floor((Y - 99) / 4), off = row % 2 ? 5 : 0;
-      let col = pal.stone;
-      if ((Y - 99) % 4 === 3 || (X + off) % 10 === 0) col = pal.stoneD;
-      else if ((Y - 99) % 4 === 0) col = pal.stoneL;
-      P(col, X, Y);
+    const rect = P;
+    // ---------- foundation & front steps (y 124..135) ----------
+    for (let Y = 124; Y < 135; Y++) for (let X = 6; X < 106; X++) {
+      const r = Math.floor((Y - 124) / 4), off = r % 2 ? 5 : 0;
+      P((Y - 124) % 4 === 3 || (X + off) % 10 === 0 ? C.stoneD : (Y - 124) % 4 === 0 ? C.stoneL : C.stone, X, Y);
     }
-    // ---------- plaster walls (y 56..98) ----------
-    for (let Y = 56; Y < 99; Y++) for (let X = 8; X < 104; X++) {
-      let col = day(X) ? pal.plasD : pal.plasN;
-      if (Y < 62 || (X * 7 + Y * 13) % 29 === 0) col = day(X) ? pal.plasDs : pal.plasNs; // eave shadow + texture
-      P(col, X, Y);
+    rect('#6a5a56', 44, 124, 24, 3); rect('#8a7a74', 44, 124, 24, 1); rect('#6a5a56', 41, 128, 30, 3); rect('#8a7a74', 41, 128, 30, 1);
+    // ---------- upper storey: plaster + timber (y 52..90) ----------
+    for (let Y = 52; Y < 90; Y++) for (let X = 8; X < 104; X++) P(Y < 57 || (X * 7 + Y * 11) % 31 === 0 ? C.plasS : C.plas, X, Y);
+    const tim = (X, Y, w, h) => { rect(C.tim, X, Y, w, h); rect(C.timL, X, Y, w, 1); };
+    tim(8, 52, 96, 3); tim(8, 86, 96, 4); tim(8, 52, 3, 38); tim(101, 52, 3, 38); tim(MID - 2, 52, 4, 34);
+    for (let k = 0; k < 10; k++) { rect(C.tim, 11 + k, 76 + k, 2, 1); rect(C.tim, 99 - k, 76 + k, 2, 1); rect(C.tim, MID - 4 - k, 76 + k, 2, 1); rect(C.tim, MID + 2 + k, 76 + k, 2, 1); }
+    // upstairs windows with shutters and flower boxes
+    for (const wx of [22, 74]) {
+      rect(C.tim, wx - 1, 59, 18, 17); rect(C.glass, wx + 1, 61, 14, 13);
+      rect(C.glassL, wx + 1, 61, 14, 4); rect(C.tim, wx + 7, 61, 2, 13); rect(C.tim, wx + 1, 66, 14, 2); rect(C.shine, wx + 2, 62, 2, 1); rect(C.shine, wx + 10, 62, 2, 1);
+      rect('#d89a6a', wx + 1, 61, 2, 13); rect('#d89a6a', wx + 13, 61, 2, 13); rect('#f0c090', wx + 1, 61, 1, 13); rect('#f0c090', wx + 13, 61, 1, 13); // curtains
+      for (const sx of [wx - 5, wx + 17]) { rect(C.paint, sx, 59, 4, 17); for (let Y = 61; Y < 75; Y += 3) rect(C.paintD, sx, Y, 4, 1); }
+      rect(C.timL, wx - 2, 76, 20, 3); rect(C.tim, wx - 2, 78, 20, 1);
+      const fl = ['#f0a060', '#e8d070', '#c890c8', '#f08a8a'];
+      for (let k = 0; k < 6; k++) { rect('#4e8a44', wx - 1 + k * 3, 74, 2, 2); rect(fl[k % 4], wx - 1 + k * 3, 73, 2, 1); }
     }
-    // timber frame: corner posts, mid posts, top beam, sill beam, braces
-    const tim = (X, Y, w, h) => { for (let k = 0; k < w; k++) P(day(X + k) ? pal.timD : pal.timN, X + k, Y, 1, h); };
-    tim(8, 56, 3, 43); tim(101, 56, 3, 43); tim(40, 56, 3, 43); tim(69, 56, 3, 43);
-    tim(8, 62, 96, 2); tim(8, 96, 96, 3);
-    for (let k = 0; k < 9; k++) { tim(11 + k, 64 + k, 2, 1); tim(99 - k, 64 + k, 2, 1); tim(38 - k, 87 + k, 2, 1); tim(72 + k, 87 + k, 2, 1); }
-    // ---------- windows (frame 18x16 at x 18 / 76, y 74; glass 14x12 — matches the night glow in game.js) ----------
-    for (const wx of [18, 76]) {
-      const d = day(wx);
-      P('#4a2e1e', wx, 74, 18, 16);
-      for (let Y = 76; Y < 88; Y++) for (let X = wx + 2; X < wx + 16; X++) P((X - wx + Y) % 9 < 2 ? '#c8e8f8' : '#7ab0d8', X, Y);
-      P('#4a2e1e', wx + 8, 76, 2, 12); P('#4a2e1e', wx + 2, 81, 14, 2);
-      P('#f0faff', wx + 3, 77, 2, 1); P('#f0faff', wx + 11, 77, 2, 1);
-      // shutters
-      const sh = '#6e8270', shD = '#4c5e50';
-      for (const sx of [wx - 4, wx + 18]) { P(sh, sx, 74, 4, 16); P(shD, sx, 74, 4, 1); P(shD, sx, 79, 4, 1); P(shD, sx, 84, 4, 1); P(shD, sx, 89, 4, 1); }
-      // flower box
-      P('#7a4a2c', wx - 1, 90, 20, 4); P('#9a6a40', wx - 1, 90, 20, 1); P('#5a3420', wx - 1, 93, 20, 1);
-      const fl = wx < MID ? ['#f0a060', '#e8d070', '#c890c8'] : ['#c890c8', '#f0a060', '#e8d070'];
-      for (let k = 0; k < 6; k++) { const fx = wx + 1 + k * 3; P('#4e9a40', fx, 88, 2, 2); P(fl[k % 3], fx, 87, 2, 1); P('#ffffff', fx, 87); }
-    }
-    // ---------- door: arched, planked, iron bands, stone frame ----------
-    P(pal.stoneD, 44, 70, 24, 30); P(pal.stone, 45, 71, 22, 29);
-    for (let Y = 72; Y < 100; Y++) {
-      const ins = Y < 74 ? 4 - (Y - 72) * 2 + 2 : 0;
-      for (let X = 47 + ins; X < 65 - ins; X++) P((X - 47) % 5 === 4 ? '#5a3420' : '#7a4e34', X, Y);
-    }
-    P('#3a2a2a', 47, 80, 18, 1); P('#3a2a2a', 47, 92, 18, 1);
-    P('#f0c840', 61, 85, 2, 2); P('#fff0a0', 61, 85);
-    P('#5a5260', 45, 99, 22, 2); P('#7a7480', 43, 101, 26, 2); // steps
-    // wall lanterns either side of the door
-    for (const lx of [36, 73]) { P('#3a2a2a', lx, 74, 3, 1); P('#3a2a2a', lx + 1, 75, 1, 2); P('#2a2030', lx - 1, 77, 5, 1); P('#ffd070', lx, 78, 3, 4); P('#fff4c0', lx + 1, 79, 1, 2); P('#2a2030', lx - 1, 82, 5, 1); }
-    // ---------- main hip roof (y 16..56, overhangs walls) ----------
-    for (let Y = 16; Y < 57; Y++) {
-      const ins = Math.round(26 * (56 - Y) / 40);
-      for (let X = ins; X < W - ins; X++) {
-        const R = day(X) ? pal.roofD : pal.roofN;
-        const row = Math.floor((Y - 16) / 4), off = row % 2 ? 3 : 0, ry = (Y - 16) % 4;
-        let col = R[0];
-        if (ry === 3) col = R[1];
-        else if ((X + off) % 6 === 0) col = R[1];
-        else if (ry === 0 && (X + off) % 6 === 1) col = R[2];
-        if (X - ins < 2 || W - ins - X <= 2) col = R[1]; // hip edges
+    // ---------- gabled roof with emblem window (y 2..54) ----------
+    for (let Y = 4; Y < 55; Y++) {
+      const half = Math.round(4 + 54 * (Y - 4) / 50);
+      for (let X = MID - half; X < MID + half; X++) {
+        if (X < 0 || X >= W) continue;
+        const ry = (Y - 4) % 4, row = Math.floor((Y - 4) / 4), off = row % 2 ? 3 : 0;
+        let col = C.roof;
+        if (ry === 3) col = C.roofD; else if ((X + off) % 6 === 0) col = C.roofD; else if (ry === 0 && (X + off) % 6 === 1) col = C.roofL;
+        if (X - (MID - half) < 3 || MID + half - X <= 3) col = X - (MID - half) < 1 || MID + half - X <= 1 ? C.barge : C.bargeL; // barge boards
         P(col, X, Y);
       }
     }
-    P('#4a2e1e', 0, 55, W, 3); P('#6a4028', 0, 55, W, 1); // eave fascia
-    // stars on the night roof, sun-glints on the day roof
-    // soft dusk light catching the lower shingle rows
-    for (let X = 4; X < W - 4; X += 6) P('#b08aa0', X + ((X / 6) % 2 ? 3 : 0), 52, 2, 1);
-    // ---------- chimney (night side) ----------
-    for (let Y = 10; Y < 34; Y++) for (let X = 78; X < 87; X++) P((Y % 3 === 0) ? '#5a3e3e' : ((X + (Math.floor(Y / 3) % 2) * 2) % 4 === 0 ? '#6a4a4a' : X < 80 ? '#9a7272' : '#7a5a5a'), X, Y);
-    P('#4a3a3a', 76, 7, 13, 3); P('#7a6a6a', 76, 7, 13, 1);
-    // ---------- central cross-gable over the door ----------
-    const apex = 2, gL = 30, gR = 82, base = 58;
-    for (let Y = apex; Y < base; Y++) {
-      const half = Math.round((gR - gL) / 2 * (Y - apex) / (base - apex));
-      for (let X = MID - half - 3; X < MID + half + 3; X++) {
-        const edge = X < MID - half + 1 || X >= MID + half - 1;
-        const R = day(X) ? pal.roofD : pal.roofN;
-        if (edge) P(X < MID - half - 1 || X >= MID + half + 1 ? R[1] : R[2], X, Y);
-        else P(day(X) ? pal.plasD : pal.plasN, X, Y);
+    rect(C.barge, 0, 53, W, 3); rect(C.bargeL, 0, 53, W, 1);
+    for (let X = 6; X < W - 6; X += 6) rect('#b08aa0', X + ((X / 6) % 2 ? 3 : 0), 50, 2, 1); // dusk light on the shingles
+    // gable plaster + round emblem window (sun & moon)
+    for (let Y = 18; Y < 50; Y++) { const half = Math.round(2 + 20 * (Y - 18) / 32); rect(C.plas, MID - half, Y, half * 2, 1); }
+    rect(C.tim, MID - 18, 46, 36, 3);
+    const ex = MID, ey = 34, er = 8;
+    const disc = (cx, cy, r, col, keep) => { for (let Y = Math.floor(cy - r - 1); Y <= cy + r + 1; Y++) for (let X = Math.floor(cx - r - 1); X <= cx + r + 1; X++) if ((X - cx + 0.5) ** 2 + (Y - cy + 0.5) ** 2 <= r * r && (!keep || keep(X, Y))) P(col, X, Y); };
+    disc(ex, ey, er + 1.5, C.tim); disc(ex, ey, er, '#3e2a44');
+    for (let a = 0; a < 7; a++) { const an = Math.PI / 2 + (a + 0.5) * Math.PI / 7; P('#f0c060', Math.round(ex - 3 + Math.cos(an) * 5), Math.round(ey + Math.sin(an) * 5)); }
+    disc(ex - 3, ey, 2.8, '#f09a20'); P('#ffe070', ex - 4, ey - 1, 2, 2);
+    disc(ex + 3, ey, 3.6, '#e8e8ff', (X, Y) => (X - (ex + 5)) ** 2 + (Y - (ey - 1.5)) ** 2 > 10);
+    P('#ffffff', ex + 6, ey - 5); P('#c8c8ff', ex + 5, ey + 5);
+    // chimney (behind the right slope)
+    for (let Y = 6; Y < 28; Y++) for (let X = 82; X < 92; X++) P(Y % 3 === 0 ? '#5a3e3e' : (X + (Math.floor(Y / 3) % 2) * 2) % 4 === 0 ? '#6a4a4a' : X < 84 ? '#9a7272' : '#7a5a5a', X, Y);
+    rect('#4a3a3a', 80, 4, 14, 3); rect('#7a6a6a', 80, 4, 14, 1);
+    // ---------- ground floor shopfront (y 90..124) ----------
+    for (let Y = 90; Y < 124; Y++) for (let X = 8; X < 104; X++) P(Y > 119 ? C.paintD : C.paint, X, Y);
+    for (const px of [8, 42, 67, 101]) { rect(C.trim, px, 96, 3, 28); rect(C.trimD, px + 2, 96, 1, 28); }
+    rect(C.trim, 8, 120, 96, 1);
+    // display windows full of wares
+    const display = (wx, kind) => {
+      rect(C.trim, wx - 1, 100, 30, 21); rect(C.glass, wx, 101, 28, 18);
+      for (let Y = 101; Y < 119; Y++) for (let X = wx; X < wx + 28; X++) if ((X - wx + Y) % 11 < 2) P(C.glassL, X, Y);
+      rect('#7a5236', wx, 110, 28, 1); rect('#7a5236', wx, 118, 28, 1); // shelves
+      if (kind === 'potion') {
+        const cols = ['#e85a8a', '#6ac8e8', '#9ae070', '#c890e8', '#f0c040', '#ff8a5a'];
+        for (let k = 0; k < 6; k++) { const bx = wx + 2 + k * 4, col = cols[k]; rect(col, bx, 106, 3, 4); rect('#e8e8f0', bx + 1, 104, 1, 2); rect('#ffffff', bx, 106); }
+        for (let k = 0; k < 4; k++) { const bx = wx + 3 + k * 6; rect('#c8a070', bx, 114, 4, 4); rect(['#e85a5a', '#9ae070', '#f0c040', '#c890e8'][k], bx + 1, 113, 2, 1); }
+      } else {
+        rect('#c8ccd8', wx + 4, 102, 1, 8); rect('#8a6a3a', wx + 3, 108, 3, 1); rect('#e8ecf4', wx + 4, 102); // sword
+        rect('#a85a3a', wx + 9, 103, 7, 7); rect('#e8c060', wx + 11, 105, 3, 3); // shield
+        rect('#b0f0ff', wx + 19, 104, 3, 5); rect('#ffffff', wx + 20, 104); rect('#7a6ae0', wx + 23, 105, 3, 5); // crystals
+        rect('#6a4a30', wx + 2, 113, 8, 5); rect('#8a6a4a', wx + 3, 113, 6, 1); rect('#e8d8b0', wx + 13, 112, 6, 6); rect('#c8b890', wx + 13, 112, 6, 1); rect('#e8a040', wx + 22, 114, 4, 4);
       }
+      rect(C.shine, wx + 1, 102, 3, 1); rect(C.shine, wx + 1, 103, 1, 2);
+      rect(C.trimD, wx - 1, 120, 30, 1);
+    };
+    display(13, 'potion'); display(71, 'gear');
+    // door: panelled, with a glass light and a brass bell
+    rect(C.tim, 45, 97, 22, 27); rect('#7a4e34', 47, 99, 18, 25);
+    rect(C.glass, 49, 101, 14, 8); rect(C.glassL, 49, 101, 14, 2); rect('#7a4e34', 55, 101, 2, 8); rect(C.shine, 50, 102, 2, 1);
+    rect('#6a4230', 49, 111, 6, 10); rect('#6a4230', 57, 111, 6, 10); rect('#8a5c40', 49, 111, 6, 1); rect('#8a5c40', 57, 111, 6, 1);
+    rect('#f0c840', 61, 114, 2, 2); rect('#d8a838', 55, 96, 2, 2); // knob, bell
+    // ---------- striped awning (y 88..99) with scalloped hem ----------
+    for (let Y = 88; Y < 97; Y++) for (let X = 4; X < 108; X++) {
+      const stripe = Math.floor((X - 4) / 6) % 2;
+      let col = stripe ? C.awnB : C.awnA;
+      if (Y < 90) col = stripe ? C.awnBD : C.trimD; // fold at the top
+      else if (Y > 94 && (X - 4) % 6 === 5) col = stripe ? C.awnBD : C.trimD;
+      P(col, X, Y);
     }
-    // gable timber + round emblem window (sun | moon)
-    tim(MID - 1, 10, 2, 12); tim(40, 50, 32, 2); tim(MID - 1, 42, 2, 8);
-    const ex = MID, ey = 32, er = 9;
-    for (let Y = ey - er - 1; Y <= ey + er + 1; Y++) for (let X = ex - er - 1; X <= ex + er + 1; X++) {
-      const dd = (X - ex + 0.5) ** 2 + (Y - ey + 0.5) ** 2;
-      if (dd > (er + 1) ** 2) continue;
-      if (dd > er * er) { P('#4a2e1e', X, Y); continue; }
-      P('#3e2a44', X, Y);
+    for (let X = 4; X < 108; X += 6) {
+      const stripe = Math.floor((X - 4) / 6) % 2;
+      for (let k = 0; k < 6; k++) { const d = Math.abs(k - 2.5); P(stripe ? C.awnB : C.awnA, X + k, 97); if (d < 2.6) P(stripe ? C.awnB : C.awnA, X + k, 98); if (d < 1.6) P(stripe ? C.awnBD : C.trimD, X + k, 99); }
     }
-    const disc = (cx, cy, r, col, keep) => { for (let Y = Math.floor(cy - r); Y <= cy + r; Y++) for (let X = Math.floor(cx - r); X <= cx + r; X++) if ((X - cx) ** 2 + (Y - cy) ** 2 <= r * r && (!keep || keep(X, Y))) P(col, X, Y); };
-    // sun: rays on the left half, warm disc
-    for (let a = 0; a < 7; a++) { const an = Math.PI / 2 + (a + 0.5) * Math.PI / 7; P('#fff4c0', Math.round(ex - 4 + Math.cos(an) * 5.5), Math.round(ey + Math.sin(an) * 5.5)); }
-    disc(ex - 4, ey, 3.2, '#f09a20'); disc(ex - 4.5, ey - 0.5, 1.8, '#ffe070'); P('#fffbe0', ex - 6, ey - 2);
-    // moon: crescent (disc minus offset disc) with two stars
-    disc(ex + 4, ey, 4, '#e8e8ff', (X, Y) => (X - (ex + 6)) ** 2 + (Y - (ey - 1.5)) ** 2 > 12);
-    P('#ffffff', ex + 7, ey - 6); P('#c8c8ff', ex + 7, ey + 5); P('#c8c8ff', ex + 2, ey - 6);
-    // ---------- hanging shop sign under the gable ----------
-    P('#3a2a2a', 42, 58, 1, 4); P('#3a2a2a', 69, 58, 1, 4);
-    P('#5e3a24', 38, 62, 36, 9); P('#c89a5e', 39, 63, 34, 7); P('#e0b878', 39, 63, 34, 1);
-    // potion + coin + crescent icons on the sign
-    P('#a8d8f0', 44, 64, 2, 1); P('#e85a8a', 43, 65, 4, 4); P('#ff9ab0', 43, 65); P('#f0c840', 51, 65, 4, 4); P('#c89020', 52, 66, 2, 2); P('#fff0a0', 51, 65); P('#7a6ae0', 60, 64, 1, 5); P('#7a6ae0', 58, 66, 5, 1); P('#c8c0ff', 60, 66); P('#7aa84a', 67, 64, 2, 5); P('#5a8a3a', 65, 66, 2, 2);
+    rect('#3a2a2a', 4, 88, 1, 12); rect('#3a2a2a', 107, 88, 1, 12); // awning arms
+    // shop name plaque on the awning
+    rect('#5a3c30', 36, 82, 40, 9); rect('#e8d8b0', 37, 83, 38, 7); rect('#f8ecc8', 37, 83, 38, 1);
+    rect('#f09a20', 41, 85, 3, 3); rect('#ffe070', 42, 85); rect('#b8b8f0', 69, 85, 3, 3); rect('#e8d8b0', 70, 84, 2, 2);
+    for (let k = 0; k < 7; k++) rect('#5a3c30', 47 + k * 3, 86, 2, 1); // lettering hint
+    // ---------- blade sign hanging from the left corner ----------
+    rect('#3a2a2a', 0, 60, 11, 1); rect('#3a2a2a', 2, 61, 1, 3); rect('#3a2a2a', 8, 61, 1, 3);
+    rect('#5a3c30', 0, 64, 11, 14); rect('#a85a72', 1, 65, 9, 12); rect('#c87a90', 1, 65, 9, 1);
+    rect('#e8e8f0', 4, 67, 3, 2); rect('#9ae0c0', 3, 69, 5, 6); rect('#ffffff', 4, 70, 1, 2); // potion icon
+    // ---------- wall lanterns by the door ----------
+    for (const lx of [38, 71]) { rect('#3a2a2a', lx, 100, 3, 1); rect('#3a2a2a', lx + 1, 101, 1, 2); rect('#2a2030', lx - 1, 103, 5, 1); rect('#ffd070', lx, 104, 3, 4); rect('#fff4c0', lx + 1, 105, 1, 2); rect('#2a2030', lx - 1, 108, 5, 1); }
+    // ---------- ivy creeping up the right corner ----------
+    for (const [X, Y] of [[103, 70], [102, 74], [104, 77], [102, 81], [103, 85], [101, 92], [103, 104], [102, 110], [104, 116], [102, 121]]) { rect('#4e7a44', X, Y, 3, 2); rect('#6a9a58', X + 1, Y, 1, 1); }
     cache.shopB = outline(c);
     return cache.shopB;
   }

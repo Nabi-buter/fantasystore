@@ -267,8 +267,9 @@ G.maps = (function () {
     const sb = G.gfx.shopBuilding();
     addProp(m, 'shop', 280, 208, { sprite: sb, box: { x: 232, y: 150, w: 96, h: 50 }, solid: [96, 50] });
     m.objects[m.objects.length - 1].box = { x: 232, y: 152, w: 96, h: 46 };
-    m.shopWindows = [[224 + 18, 96 + 74], [224 + 76, 96 + 74]]; // sprite is 112 tall now: top at y=96
-    for (const lx of [224 + 37, 224 + 74]) m.lights.push({ x: lx, y: 96 + 80, r: 22, col: '#ffd070', flick: 1, night: true }); // door lanterns
+    // night glow: [x, y, w, h] of every pane in world px (sprite top-left is 224,72)
+    m.shopWindows = [[224 + 13, 72 + 101, 28, 18], [224 + 71, 72 + 101, 28, 18], [224 + 49, 72 + 101, 14, 8], [224 + 23, 72 + 61, 14, 13], [224 + 75, 72 + 61, 14, 13]];
+    for (const lx of [224 + 39, 224 + 72]) m.lights.push({ x: lx, y: 72 + 106, r: 22, col: '#ffd070', flick: 1, night: true }); // door lanterns
     m.exits.push({ x: 268, y: 196, w: 24, h: 14, to: 'shop', tx: 176, ty: 184, dir: 'up', label: '가게로 들어가기' });
     // board, lamps, deco
     addProp(m, 'board', 352, 206, { solid: [26, 6], interact: 'board', label: '의뢰 게시판' });

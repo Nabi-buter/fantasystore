@@ -36,7 +36,7 @@ G.loadGame = function () {
     return s;
   } catch (e) { return null; }
 };
-G.hasSave = () => !!localStorage.getItem(G.SAVE_KEY);
+G.hasSave = () => { try { return !!localStorage.getItem(G.SAVE_KEY); } catch (e) { return false; } };
 
 // ---------------- inventory ----------------
 G.QMULT = [1, 1, 1.25, 1.6];

@@ -52,7 +52,7 @@ G.game = (function () {
     G.ui.title();
   }
   async function newGame(name) {
-    localStorage.removeItem(G.SAVE_KEY);
+    try { localStorage.removeItem(G.SAVE_KEY); } catch (e) {}
     G.state = G.newState(name);
     Object.keys(cache).forEach((k) => delete cache[k]);
     mode = 'play';

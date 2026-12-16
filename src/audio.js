@@ -195,7 +195,7 @@ G.audio = (function () {
 
   function setVol(kind, v) {
     vol[kind] = v;
-    localStorage.setItem('fantasystore_audio', JSON.stringify(vol));
+    try { localStorage.setItem('fantasystore_audio', JSON.stringify(vol)); } catch (e) {}
     if (!ctx) return;
     if (kind === 'music') musicBus.gain.value = v * 0.55;
     else sfxBus.gain.value = v;

@@ -30,6 +30,7 @@ G.game = (function () {
     G.ui.init();
     G.dex.init();
     G.equip.init();
+    G.opts.apply();
     toTitle();
     requestAnimationFrame(loop);
   }
@@ -554,8 +555,9 @@ G.game = (function () {
   function updateCamera(dt) { const [x, y] = camTarget(); camX += (x - camX) * Math.min(1, dt * 8); camY += (y - camY) * Math.min(1, dt * 8); }
   function updateTitleCam() { camX = 120 + Math.sin(time * 0.05) * 80; camY = 90 + Math.sin(time * 0.03) * 10; }
   let stopT = 0, inFight = false;
-  function hitStop(t) { stopT = Math.max(stopT, t); }
-  function shake(a, t) { shakeA = Math.max(a, shakeT > 0 ? shakeA : 0); shakeT = Math.max(shakeT, t); }
+  function hitStop(t) { if (G.opts.shake) stopT = Math.max(stopT, t); }
+  function shake(a, t) {
+    if (!G.opts.shake) return; shakeA = Math.max(a, shakeT > 0 ? shakeA : 0); shakeT = Math.max(shakeT, t); }
 
   // ------------------------------------------------------------
   //  render
@@ -677,6 +679,8 @@ G.game = (function () {
       }
       case 'enemy': {
         const e = o;
+        const tell = e.telling;
+        if (tell) drawTellGround(e);
         shadow(e.x, e.y, e.d.w);
         let spr;
         if (e.type === 'rift_heart') spr = G.gfx.riftHeart(time);
@@ -691,7 +695,13 @@ G.game = (function () {
         ctx.drawImage(spr, Math.round(e.x - spr.width / 2), Math.round(yy));
         if (e.flash > 0) { ctx.globalAlpha = 0.8; ctx.drawImage(G.gfx.tinted(spr, '#ffffff'), Math.round(e.x - spr.width / 2), Math.round(yy)); }
         ctx.globalAlpha = 1;
-        if (e.state === 'wind') { ctx.fillStyle = '#ff4040'; ctx.fillRect(e.x - 1, yy - 7, 2, 4); ctx.fillRect(e.x - 1, yy - 2, 2, 1); }
+        if (tell) {
+          // red pulse over the body + a bouncing "!" — readable at a glance
+          if (Math.floor(time * 12) % 2) { ctx.globalAlpha = 0.45; ctx.drawImage(G.gfx.tinted(spr, '#ff3030'), Math.round(e.x - spr.width / 2), Math.round(yy)); ctx.globalAlpha = 1; }
+          const bx = Math.round(e.x), by = Math.round(yy - 9 - Math.abs(Math.sin(time * 10)) * 2);
+          ctx.fillStyle = '#1b1424'; ctx.fillRect(bx - 2, by - 1, 5, 9);
+          ctx.fillStyle = '#ffd040'; ctx.fillRect(bx - 1, by, 3, 5); ctx.fillRect(bx - 1, by + 6, 3, 1);
+        }
         if (!e.d.boss && e.hp < e.maxHp) { ctx.fillStyle = '#1b1424'; ctx.fillRect(e.x - 8, yy - 4, 16, 3); ctx.fillStyle = '#e84a5a'; ctx.fillRect(e.x - 7, yy - 3, Math.round(14 * e.hp / e.maxHp), 1); }
         break;
       }
@@ -777,6 +787,23 @@ G.game = (function () {
         ctx.fillRect(Math.round(p.x + Math.cos(aa) * 15), Math.round(p.y - 10 + Math.sin(aa) * 15), 2, 2);
       }
     }
+  }
+  // where the coming attack will land: a lane for dashes/leaps, a ring for slams
+  function drawTellGround(e) {
+    const pulse = 0.18 + 0.12 * Math.abs(Math.sin(time * 12));
+    ctx.save(); ctx.globalAlpha = pulse; ctx.fillStyle = '#ff3030';
+    const ai = e.d.ai;
+    const lane = (len, wdt) => {
+      const a = Math.atan2(e.cy || 0, e.cx || 1);
+      ctx.translate(Math.round(e.x), Math.round(e.y - 3)); ctx.rotate(a); ctx.fillRect(0, -wdt / 2, len, wdt);
+    };
+    const ring = (r) => { const ry = Math.round(r * 0.6); for (let py = -ry; py <= ry; py++) { const w = Math.round(r * Math.sqrt(1 - (py / ry) * (py / ry))); ctx.fillRect(Math.round(e.x - w), Math.round(e.y + py), w * 2, 1); } };
+    if (e.state === 'wind' && (ai === 'charge')) lane(135 * 0.55, e.d.w);
+    else if (e.state === 'wind' && ai === 'knight') lane((e.hp < e.maxHp * 0.5 ? 230 : 190) * 0.45, 16);
+    else if (e.state === 'wind' && ai === 'leap') lane(150 * 0.42, 10);
+    else if (e.state === 'wind' && ai === 'toad') { const sp = e.hp < e.maxHp * 0.5 ? 130 : 105; const lx = e.x + (e.cx || 0) * sp * 0.6, ly = e.y + (e.cy || 0) * sp * 0.6; ctx.translate(lx - e.x, ly - e.y); ring(36); }
+    else if (e.state === 'wind' && ai === 'slam') ring(30);
+    ctx.restore();
   }
   function drawBubble(o) {
     if (!o || !o.bubble) return;

@@ -80,6 +80,7 @@ G.audio = (function () {
     door: () => { tone({ f: 200, f2: 140, dur: 0.15, vol: 0.15, type: 'triangle' }); noise({ dur: 0.1, freq: 600, vol: 0.12 }); },
     hurt: () => { tone({ f: 440, f2: 110, dur: 0.25, vol: 0.22, type: 'sawtooth' }); },
     enemyDie: () => { tone({ f: 600, f2: 60, dur: 0.35, vol: 0.18, type: 'square' }); noise({ dur: 0.25, freq: 2000, freq2: 300, vol: 0.2 }); },
+    tell: () => { tone({ f: 880, dur: 0.05, vol: 0.07, type: 'square' }); tone({ f: 1175, dur: 0.07, vol: 0.07, type: 'square', t: ctx.currentTime + 0.06 }); },
     dodge: () => noise({ dur: 0.15, freq: 1200, freq2: 3500, vol: 0.12, ftype: 'bandpass' }),
     bell: () => { tone({ f: 1568, dur: 0.6, vol: 0.12, type: 'sine' }); tone({ f: 2093, dur: 0.5, vol: 0.06, type: 'sine', t: ctx.currentTime + 0.01 }); },
     levelup: () => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone({ f, dur: 0.16, vol: 0.1, type: 'square', t: ctx.currentTime + i * 0.08 })); },

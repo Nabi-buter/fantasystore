@@ -150,7 +150,7 @@ G.ent = (function () {
   function startAttack(p, ax = 0, ay = 0, chain = false) {
     const S = G.state;
     let node = facingNode(p);
-    if (!node) { aim(p, ax, ay); node = facingNode(p); }
+    if (!node) { if (G.opts.aim || ax || ay) aim(p, ax, ay); node = facingNode(p); }
     let tool = 'sword';
     if (node) { const N = G.maps.NODE[node.type]; tool = N.tool === 'hand' ? 'hand' : N.tool; if (tool === 'pick' && S.tools.pick === 0) tool = 'hand'; }
     p.tool = tool;
@@ -366,6 +366,11 @@ G.ent = (function () {
       case 'knight': bossKnight(e, dt, d, nx, ny); break;
       case 'heart': bossHeart(e, dt, d, nx, ny); break;
     }
+    // attack tell: a short chime the moment a wind-up starts, so the player can
+    // react with a roll (paired with the visual warning drawn in game.js)
+    const telling = isTelling(e);
+    if (telling && !e.telling && d < 170 && G.opts.tellSound) G.audio.sfx('tell');
+    e.telling = telling;
     // contact damage
     if (e.alive && e.state !== 'fade' && e.state !== 'appear' && e.z < 3) {
       const hb = hurtbox(e), pb = { x: p.x - 4, y: p.y - 12, w: 8, h: 12 };
@@ -373,6 +378,15 @@ G.ent = (function () {
     }
   }
 
+  // is the enemy about to hit? (wind-ups, the toad's croak, a shade about to lunge, a wisp about to fire)
+  function isTelling(e) {
+    if (!e.alive) return false;
+    if (e.state === 'wind' || e.state === 'croak') return true;
+    if (e.d.ai === 'blink' && e.state === 'appear') return true;
+    if (e.d.ai === 'wisp' && e.timer2 < 0.45 && U.dist(e.x, e.y, G.world.player.x, G.world.player.y) < 110) return true;
+    if (e.d.ai === 'heart' && e.t < 0.5) return true;
+    return false;
+  }
   function bossKnight(e, dt, d, nx, ny) {
     const rage = e.hp < e.maxHp * 0.5;
     e.timer2 -= dt;
@@ -444,5 +458,5 @@ G.ent = (function () {
     G.world.floaters = G.world.floaters.filter((f) => f.life > 0);
   }
 
-  return { burst, floatNum, spawnDrop, rollDrops, move, makePlayer, updatePlayer, attackRect, facingNode, makeEnemy, updateEnemy, hurtbox, damageEnemy, playerHurt, updateProjectiles, updateDrops, updateParticles, overlap };
+  return { isTelling, burst, floatNum, spawnDrop, rollDrops, move, makePlayer, updatePlayer, attackRect, facingNode, makeEnemy, updateEnemy, hurtbox, damageEnemy, playerHurt, updateProjectiles, updateDrops, updateParticles, overlap };
 })();

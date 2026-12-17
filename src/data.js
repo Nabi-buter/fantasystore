@@ -32,9 +32,9 @@ G.D.items = {
   jam: { name: '산딸기 잼', icon: ['jar', { a: '#d83a5a', d: '#c8a070' }], cat: 'food', value: 30, taste: { day: 1.0, night: 1.25 }, heal: 2, stam: 20, desc: '달콤한 잼. 고블린 아이들과 하피들이 특히 좋아한다는 소문.' },
   moontea: { name: '달빛 차', icon: ['cup', { a: '#9ab0ff' }], cat: 'food', value: 46, taste: { day: 0.8, night: 1.5 }, stam: 45, desc: '달빛꽃을 우린 차. 밤의 종족에게는 고향의 맛.' },
   stew: { name: '고기 스튜', icon: ['bowl', { a: '#c86a3a' }], cat: 'food', value: 52, taste: { day: 1.1, night: 1.4 }, heal: 4, stam: 30, desc: '뜨끈하고 든든한 스튜. 늑대인간들의 소울푸드.' },
-  skewer: { name: '버섯 꼬치', icon: ['skewer', { a: '#d84a3a', d: '#c86a3a' }], cat: 'food', value: 34, taste: { day: 1.2, night: 1.1 }, heal: 3, stam: 15, desc: '모닥불에 구운 버섯과 고기. 여행자의 간식.' },
+  skewer: { name: '버섯 꼬치', icon: ['skewer', { a: '#d84a3a', d: '#c86a3a' }], cat: 'food', value: 38, taste: { day: 1.2, night: 1.1 }, heal: 3, stam: 15, desc: '모닥불에 구운 버섯과 고기. 여행자의 간식.' },
   polish: { name: '뿔 광택제', icon: ['flask', { a: '#e8c070' }], cat: 'goods', value: 40, taste: { day: 0.3, night: 1.7 }, desc: '뿔과 송곳니를 반짝이게 해 주는 광택제. 인간은 쓸 데가 없다.' },
-  nightbrew: { name: '밤의 강장제', icon: ['flask', { a: '#7a2a8a' }], cat: 'potion', value: 44, taste: { day: 0.6, night: 1.6 }, stam: 30, desc: '박쥐 날개를 달인 진한 강장제. 맛은... 취향을 탄다.' },
+  nightbrew: { name: '밤의 강장제', icon: ['flask', { a: '#7a2a8a' }], cat: 'potion', value: 50, taste: { day: 0.6, night: 1.6 }, stam: 30, desc: '박쥐 날개를 달인 진한 강장제. 맛은... 취향을 탄다.' },
   shield: { name: '나무 방패', def: 1, icon: ['shield', { d: '#8a8a94' }], cat: 'armor', value: 58, taste: { day: 1.3, night: 1.0 }, desc: '가죽 손잡이를 단 튼튼한 나무 방패.' },
   ironsword: { name: '철검', icon: ['sword', { m: '#c8d0dc', c: '#ffffff' }], cat: 'weapon', value: 115, taste: { day: 1.4, night: 0.8 }, desc: '잘 벼린 철검. 초보 모험가의 꿈.' },
   glowlamp: { name: '야광 랜턴', icon: ['lantern', { a: '#7ae8ff' }], cat: 'goods', value: 96, taste: { day: 1.6, night: 0.6 }, desc: '수정의 빛으로 어둠을 밝히는 랜턴. 밤눈이 어두운 인간에게 인기.' },
@@ -337,8 +337,8 @@ G.D.enemies = {
   bat: { name: '동굴 박쥐', hp: 3, dmg: 1, speed: 44, ai: 'flutter', w: 10, h: 8, fly: true, drops: [['bat_wing', 1, 1, 0.85]], sprite: 'bat' },
   golem: { name: '바위 골렘', hp: 22, dmg: 3, speed: 14, ai: 'slam', w: 16, h: 12, drops: [['stone', 2, 4, 1], ['golem_core', 1, 1, 0.3], ['crystal', 1, 1, 0.35]], sprite: 'golem' },
   shade: { name: '그림자', hp: 10, dmg: 2, speed: 26, ai: 'blink', w: 12, h: 10, drops: [['shadow', 1, 1, 0.65]], sprite: 'shade' },
-  shade_knight: { name: '그림자 기사', hp: 80, dmg: 3, speed: 30, ai: 'knight', w: 18, h: 14, boss: true, drops: [['shadow', 4, 6, 1], ['rift_shard', 2, 3, 1]], sprite: 'knight' },
-  rift_heart: { name: '균열의 심장', hp: 170, dmg: 3, speed: 0, ai: 'heart', w: 36, h: 30, boss: true, drops: [['rift_core', 1, 1, 1]], sprite: 'heart' },
+  shade_knight: { name: '그림자 기사', hp: 110, dmg: 3, speed: 30, ai: 'knight', w: 18, h: 14, boss: true, drops: [['shadow', 4, 6, 1], ['rift_shard', 2, 3, 1]], sprite: 'knight' },
+  rift_heart: { name: '균열의 심장', hp: 200, dmg: 3, speed: 0, ai: 'heart', w: 36, h: 30, boss: true, drops: [['rift_core', 1, 1, 1]], sprite: 'heart' },
 };
 
 // ============================================================
@@ -418,7 +418,7 @@ G.D.boardPool.night.push({ from: '도깨비 야시장', items: ['fish_soup', 'ee
 Object.assign(G.D.enemies, {
   bogfrog: { name: '늪개구리', hp: 8, dmg: 1, speed: 30, ai: 'leap', w: 13, h: 9, drops: [['frog_skin', 1, 1, 0.8], ['meat', 1, 1, 0.3]], sprite: 'frog' },
   wisp: { name: '도깨비불', hp: 6, dmg: 1, speed: 34, ai: 'wisp', w: 10, h: 10, fly: true, drops: [['wisp_ember', 1, 1, 0.75]], sprite: 'wisp', glow: '#7af0c8' },
-  toadking: { name: '늪의 왕 두꺼비', hp: 60, dmg: 2, speed: 26, ai: 'toad', w: 26, h: 16, boss: true, drops: [['frog_skin', 3, 4, 1], ['goldcarp', 1, 1, 1], ['lotus', 2, 3, 1]], sprite: 'toad' },
+  toadking: { name: '늪의 왕 두꺼비', hp: 80, dmg: 2, speed: 26, ai: 'toad', w: 26, h: 16, boss: true, drops: [['frog_skin', 3, 4, 1], ['goldcarp', 1, 1, 1], ['lotus', 2, 3, 1]], sprite: 'toad' },
 });
 
 // wandering peddler — appears at the crossroads stall
@@ -476,5 +476,5 @@ G.D.eventOf = function (day) {
 // ============================================================
 //  v1.5 — 착용 장비 (방어구)
 // ============================================================
-G.D.items.twilight_mail = { name: '황혼의 갑옷', def: 2, icon: ['shield', { a: '#bc6a40', d: '#5a3c30', y: '#f0c060' }], cat: 'armor', value: 420, taste: { day: 1.45, night: 1.45 }, desc: '그림자 정수와 균열 조각을 철에 녹여 두드린 갑옷. 낮의 빛도 밤의 어둠도 튕겨 낸다. 균열의 잔향 깊은 곳을 위한 장비.' };
+G.D.items.twilight_mail = { name: '황혼의 갑옷', def: 2, icon: ['shield', { a: '#bc6a40', d: '#5a3c30', y: '#f0c060' }], cat: 'armor', value: 540, taste: { day: 1.45, night: 1.45 }, desc: '그림자 정수와 균열 조각을 철에 녹여 두드린 갑옷. 낮의 빛도 밤의 어둠도 튕겨 낸다. 균열의 잔향 깊은 곳을 위한 장비.' };
 G.D.recipes.push({ id: 'twilight_mail', station: 'bench', out: 'twilight_mail', need: { iron: 6, shadow: 4, rift_shard: 3, leather: 3 }, time: 70, unlock: 'ending_done' });

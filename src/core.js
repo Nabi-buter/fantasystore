@@ -94,3 +94,12 @@ G.josa = function (word, pair) {
   const [a, b] = pair.split('/');
   return word + (has ? a : b);
 };
+
+// player options (accessibility / comfort), kept per browser, not in the save
+G.opts = (function () {
+  const o = { shake: true, aim: true, bigText: false, tellSound: true };
+  try { const s = JSON.parse(localStorage.getItem('fantasystore_opts') || 'null'); if (s && typeof s === 'object') for (const k in o) if (typeof s[k] === 'boolean') o[k] = s[k]; } catch (e) {}
+  o.save = function () { try { localStorage.setItem('fantasystore_opts', JSON.stringify({ shake: o.shake, aim: o.aim, bigText: o.bigText, tellSound: o.tellSound })); } catch (e) {} };
+  o.apply = function () { if (document.body) document.body.classList.toggle('bigtext', o.bigText); };
+  return o;
+})();

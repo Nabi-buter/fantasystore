@@ -9,7 +9,7 @@ G.newState = function (name) {
     version: 1, name: name || '리오', day: 1, time: 6 * 60,
     gold: 60, hp: 10, maxHp: 10, stam: 100, maxStam: 100,
     inv: { herb: 1 }, tools: { axe: 1, pick: 0, sword: 1, rod: 0 }, event: null,
-    flags: {}, upgrades: {}, decor: { owned: {}, placed: [] }, dex: { gather: {}, hunt: {} }, displays: new Array(8).fill(null),
+    flags: {}, upgrades: {}, decor: { owned: {}, placed: [] }, dex: { gather: {}, hunt: {} }, equip: { armor: null }, displays: new Array(8).fill(null),
     rep: { day: 0, night: 0 }, aff: {}, met: {},
     req: { active: {}, done: {} }, board: { day: [], night: [], refreshed: 0, done: 0 },
     ledger: {}, story: { step: 0 }, trend: 8, weather: 'clear',
@@ -108,6 +108,9 @@ G.cleanName = function (v) {
     s.decor.placed = s.decor.placed.filter((pl) => isObj(pl) && okDecor(pl.id) && inRange(pl)).slice(0, 60).map((pl) => ({ id: pl.id, tx: pl.tx, ty: pl.ty }))
       .filter((pl) => { used[pl.id] = (used[pl.id] || 0) + 1; return used[pl.id] <= (owned[pl.id] || 0); });
     s.decor.owned = owned;
+    // equip: a single armour item key (id or id#q) whose item has a defence value
+    { const k = s.equip.armor; const id = typeof k === 'string' ? k.split('#')[0] : null, q = typeof k === 'string' ? +(k.split('#')[1] || 1) : 1;
+      s.equip = { armor: id && D.items[id] && D.items[id].def && [1, 2, 3].includes(q) ? k : null }; }
     // dex: only known ids, counts as bounded integers
     for (const k of ['gather', 'hunt']) if (!isObj(s.dex[k])) s.dex[k] = {};
     const NODES = G.maps && G.maps.NODE;
@@ -251,4 +254,26 @@ G.rep = {
       G.bus.emit('rankup', after);
     }
   },
+};
+
+// ---------- worn armour ----------
+G.equip = {
+  key() { return (G.state && G.state.equip && G.state.equip.armor) || null; },
+  def() { const k = this.key(); if (!k) return 0; const { id, q } = G.inv.parse(k); const it = G.D.items[id]; return it && it.def ? it.def + (q >= 3 ? 1 : 0) : 0; },
+  wear(key) {
+    const S = G.state; const { id } = G.inv.parse(key);
+    if (!G.D.items[id] || !G.D.items[id].def || !S.inv[key]) return false;
+    G.inv.takeKey(key);
+    if (S.equip.armor) { const o = G.inv.parse(S.equip.armor); G.inv.add(o.id, 1, o.q); }
+    S.equip.armor = key; G.bus.emit('equip', key); return true;
+  },
+  // first armour ever obtained: explain that it can be worn
+  init() {
+    G.bus.on('inv', (id) => {
+      const S = G.state; if (!S || !S.flags || S.flags.tip_armor || !G.D.items[id] || !G.D.items[id].def) return;
+      S.flags.tip_armor = true;
+      setTimeout(() => G.ui.toast('방어구는 팔 수도, 직접 입을 수도 있다. 가방(I)에서 「착용하기」 — 받는 피해가 줄어든다.', 'quest'), 600);
+    });
+  },
+  remove() { const S = G.state; if (!S.equip.armor) return; const o = G.inv.parse(S.equip.armor); G.inv.add(o.id, 1, o.q); S.equip.armor = null; G.bus.emit('equip', null); },
 };

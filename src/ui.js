@@ -45,7 +45,7 @@ G.ui = (function () {
         <div class="hud-tr panel-s">
           <div class="bar hp"><i id="h-hp"></i><b id="h-hpt"></b></div>
           <div class="bar st"><i id="h-st"></i><b id="h-stt"></b></div>
-          <div class="row rep"><span class="sun">☀ <b id="h-rd"></b></span><span class="moon">☾ <b id="h-rn"></b></span></div>
+          <div class="row rep"><span class="sun">☀ <b id="h-rd"></b></span><span class="moon">☾ <b id="h-rn"></b></span><span class="def" id="h-def"></span></div>
           <div class="rank" id="h-rank"></div>
         </div>
         <div class="hud-loc" id="h-loc"></div>
@@ -129,6 +129,7 @@ G.ui = (function () {
     $('#h-stt').textContent = `기력 ${Math.floor(S.stam)}`;
     $('#h-rd').textContent = Math.floor(S.rep.day);
     $('#h-rn').textContent = Math.floor(S.rep.night);
+    $('#h-def').textContent = G.equip.def() ? `🛡 ${G.equip.def()}` : '';
     $('#h-rank').textContent = G.D.ranks[G.rep.rank()].name;
     $('#h-quest').innerHTML = `<b>목표</b> ${esc(G.story.objective())}`;
     $('#h-loc').textContent = G.world && G.world.map ? G.world.map.name : '';
@@ -322,12 +323,17 @@ G.ui = (function () {
       if (sel && S.inv[sel]) {
         const { id, q } = G.inv.parse(sel); const it = G.D.items[id];
         const use = it.heal || it.stam ? `<button class="btn primary" data-use="${sel}">사용하기 (${[it.heal ? `HP+${it.heal}` : '', it.stam ? `기력+${it.stam}` : ''].filter(Boolean).join(' ')})</button>` : '';
-        det = `<div class="det-head">${icon(id, q)}<div><b>${esc(itemName(id, q))}</b><small>${G.D.catName[it.cat]} · 기본가 ${it.value ? Math.round(it.value * G.QMULT[q]) + 'G' : '-'}</small></div></div><p>${esc(it.desc)}</p>${tasteHint(id)}${use}`;
+        const wear = it.def ? `<button class="btn primary" data-wear="${sel}">착용하기 (방어 +${it.def + (q >= 3 ? 1 : 0)})</button>` : '';
+        det = `<div class="det-head">${icon(id, q)}<div><b>${esc(itemName(id, q))}</b><small>${G.D.catName[it.cat]} · 기본가 ${it.value ? Math.round(it.value * G.QMULT[q]) + 'G' : '-'}${it.def ? ` · 방어 +${it.def + (q >= 3 ? 1 : 0)}` : ''}</small></div></div><p>${esc(it.desc)}</p>${tasteHint(id)}${use}${wear}`;
       }
       const tools = ['axe', 'pick', 'sword'].map((t) => `<div class="tool">${['🪓', '⛏', '🗡'][['axe', 'pick', 'sword'].indexOf(t)]} ${esc(G.D.tools[t][S.tools[t]])}</div>`).join('');
-      refreshPanel(p, `<div class="bag"><div class="grid">${grid}</div><div class="det">${det}<div class="tools"><b>도구</b>${tools}</div><div class="gold big">${S.gold.toLocaleString()} G</div></div></div>`);
+      const ek = G.equip.key(), eo = ek ? G.inv.parse(ek) : null;
+      const worn = `<div class="tool">🛡 ${eo ? `${esc(itemName(eo.id, eo.q))} (방어 +${G.equip.def()}) <button class="btn small" data-unwear>벗기</button>` : '<span class="dim">방어구 없음 — 방어구를 골라 착용하자</span>'}</div>`;
+      refreshPanel(p, `<div class="bag"><div class="grid">${grid}</div><div class="det">${det}<div class="tools"><b>도구 · 장비</b>${tools}${worn}</div><div class="gold big">${S.gold.toLocaleString()} G</div></div></div>`);
       p.querySelectorAll('.slot').forEach((b) => (b.onclick = () => { sel = b.dataset.k; G.audio.sfx('ui'); render(); }));
       const u = p.querySelector('[data-use]'); if (u) u.onclick = () => { useItem(u.dataset.use); render(); };
+      const wb = p.querySelector('[data-wear]'); if (wb) wb.onclick = () => { if (G.equip.wear(wb.dataset.wear)) { G.audio.sfx('buy'); toast(`${itemName(G.inv.parse(wb.dataset.wear).id, G.inv.parse(wb.dataset.wear).q)} 착용! 받는 피해 -${G.equip.def()}`, 'good'); sel = null; render(); updateHUD(); } };
+      const ub = p.querySelector('[data-unwear]'); if (ub) ub.onclick = () => { G.equip.remove(); G.audio.sfx('ui'); render(); updateHUD(); };
     };
     render();
   }
@@ -742,7 +748,7 @@ G.ui = (function () {
     toasts.innerHTML = ''; hint(null);
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.4 · 마우스/키보드/게임패드/터치</div>`);
+      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.5 · 마우스/키보드/게임패드/터치</div>`);
     root.appendChild(o);
     overlayBusy++;
     const leave = () => { o.remove(); overlayBusy--; };

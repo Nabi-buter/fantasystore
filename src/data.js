@@ -35,10 +35,10 @@ G.D.items = {
   skewer: { name: '버섯 꼬치', icon: ['skewer', { a: '#d84a3a', d: '#c86a3a' }], cat: 'food', value: 34, taste: { day: 1.2, night: 1.1 }, heal: 3, stam: 15, desc: '모닥불에 구운 버섯과 고기. 여행자의 간식.' },
   polish: { name: '뿔 광택제', icon: ['flask', { a: '#e8c070' }], cat: 'goods', value: 40, taste: { day: 0.3, night: 1.7 }, desc: '뿔과 송곳니를 반짝이게 해 주는 광택제. 인간은 쓸 데가 없다.' },
   nightbrew: { name: '밤의 강장제', icon: ['flask', { a: '#7a2a8a' }], cat: 'potion', value: 44, taste: { day: 0.6, night: 1.6 }, stam: 30, desc: '박쥐 날개를 달인 진한 강장제. 맛은... 취향을 탄다.' },
-  shield: { name: '나무 방패', icon: ['shield', { d: '#8a8a94' }], cat: 'armor', value: 58, taste: { day: 1.3, night: 1.0 }, desc: '가죽 손잡이를 단 튼튼한 나무 방패.' },
+  shield: { name: '나무 방패', def: 1, icon: ['shield', { d: '#8a8a94' }], cat: 'armor', value: 58, taste: { day: 1.3, night: 1.0 }, desc: '가죽 손잡이를 단 튼튼한 나무 방패.' },
   ironsword: { name: '철검', icon: ['sword', { m: '#c8d0dc', c: '#ffffff' }], cat: 'weapon', value: 115, taste: { day: 1.4, night: 0.8 }, desc: '잘 벼린 철검. 초보 모험가의 꿈.' },
   glowlamp: { name: '야광 랜턴', icon: ['lantern', { a: '#7ae8ff' }], cat: 'goods', value: 96, taste: { day: 1.6, night: 0.6 }, desc: '수정의 빛으로 어둠을 밝히는 랜턴. 밤눈이 어두운 인간에게 인기.' },
-  suncloak: { name: '햇빛가리개 망토', icon: ['cloak', { a: '#5a4a9a' }], cat: 'armor', value: 118, taste: { day: 0.5, night: 1.8 }, desc: '해바라기 섬유로 짠 망토. 햇빛에 약한 이들도 낮을 걸을 수 있다.' },
+  suncloak: { name: '햇빛가리개 망토', def: 1, icon: ['cloak', { a: '#5a4a9a' }], cat: 'armor', value: 118, taste: { day: 0.5, night: 1.8 }, desc: '해바라기 섬유로 짠 망토. 햇빛에 약한 이들도 낮을 걸을 수 있다.' },
   perfume: { name: '달빛 향수', icon: ['potion', { a: '#c890ff' }], cat: 'luxury', value: 72, taste: { day: 1.5, night: 0.9 }, desc: '은은한 달빛꽃 향. 왕국 귀부인들 사이의 유행.' },
   manapotion: { name: '마나 물약', icon: ['flask', { a: '#5a7aff' }], cat: 'magic', value: 92, taste: { day: 1.3, night: 1.2 }, stam: 60, desc: '마력을 회복하는 푸른 물약.' },
   necklace: { name: '수정 목걸이', icon: ['necklace', { a: '#7ae8ff' }], cat: 'luxury', value: 165, taste: { day: 1.2, night: 1.25 }, desc: '금줄에 수정을 매단 목걸이. 낮이든 밤이든 아름다운 건 아름답다.' },
@@ -368,7 +368,7 @@ Object.assign(G.D.items, {
   eel_skewer: { name: '장어 꼬치', icon: ['skewer', { a: '#8a5a2a', d: '#4a5a3a' }], cat: 'food', value: 70, taste: { day: 0.95, night: 1.55 }, heal: 3, stam: 55, desc: '달콤한 산딸기 양념을 발라 구운 장어. 늑대 사냥단 출정 전 필수 메뉴.' },
   lotus_elixir: { name: '연꽃 영약', icon: ['potion', { a: '#f0b0e0' }], cat: 'magic', value: 125, taste: { day: 1.35, night: 1.35 }, heal: 8, stam: 40, desc: '달그늘 연꽃의 마력을 담은 영약. 상처와 피로를 한 번에 씻어낸다.' },
   reed_basket: { name: '갈대 바구니', icon: ['basket', { a: '#c8b86a' }], cat: 'goods', value: 46, taste: { day: 1.4, night: 0.9 }, desc: '튼튼하게 엮은 바구니. 장보러 가는 주민들에게 인기.' },
-  frog_boots: { name: '방수 장화', icon: ['boot', { a: '#6a9a4a' }], cat: 'armor', value: 98, taste: { day: 1.35, night: 1.15 }, desc: '늪개구리 가죽으로 만든 장화. 물웅덩이도 무섭지 않다.' },
+  frog_boots: { name: '방수 장화', def: 1, icon: ['boot', { a: '#6a9a4a' }], cat: 'armor', value: 98, taste: { day: 1.35, night: 1.15 }, desc: '늪개구리 가죽으로 만든 장화. 물웅덩이도 무섭지 않다.' },
   wisp_lantern: { name: '도깨비불 등롱', icon: ['lantern', { a: '#7af0c8' }], cat: 'goods', value: 150, taste: { day: 0.8, night: 1.75 }, desc: '꺼지지 않는 푸른 불이 깃든 등롱. 밤의 종족에게 고향의 불빛.' },
   wish_lamp: { name: '소원 등불', icon: ['lamp', { a: '#fff0a0' }], cat: 'luxury', value: 260, taste: { day: 1.45, night: 1.45 }, desc: '별조각을 품은 종이 등불. 하늘에 띄우면 소원이 이루어진다고 한다.' },
   carp_charm: { name: '황금 잉어 장식', icon: ['fish', { a: '#f0c040', d: '#7ae8ff' }], cat: 'luxury', value: 390, taste: { day: 1.4, night: 1.4 }, desc: '황금 잉어를 금과 수정으로 본뜬 장식. 상인과 귀족 모두가 탐내는 행운의 부적.' },
@@ -472,3 +472,9 @@ G.D.eventOf = function (day) {
   if (day === 4 || day % 3 === 0 || m === 1) return 'market';
   return null;
 };
+
+// ============================================================
+//  v1.5 — 착용 장비 (방어구)
+// ============================================================
+G.D.items.twilight_mail = { name: '황혼의 갑옷', def: 2, icon: ['shield', { a: '#bc6a40', d: '#5a3c30', y: '#f0c060' }], cat: 'armor', value: 420, taste: { day: 1.45, night: 1.45 }, desc: '그림자 정수와 균열 조각을 철에 녹여 두드린 갑옷. 낮의 빛도 밤의 어둠도 튕겨 낸다. 균열의 잔향 깊은 곳을 위한 장비.' };
+G.D.recipes.push({ id: 'twilight_mail', station: 'bench', out: 'twilight_mail', need: { iron: 6, shadow: 4, rift_shard: 3, leather: 3 }, time: 70, unlock: 'ending_done' });

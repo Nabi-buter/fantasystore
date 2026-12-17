@@ -205,6 +205,7 @@ G.ent = (function () {
   function playerHurt(dmg, sx, sy) {
     const p = G.world.player;
     if (p.inv > 0 || G.cutscene.active) return;
+    dmg = Math.max(1, dmg - G.equip.def()); // worn armour soaks damage (never below 1)
     G.state.hp = Math.max(0, G.state.hp - dmg);
     p.inv = 0.9; p.flash = 0.3;
     const a = Math.atan2(p.y - sy, p.x - sx);

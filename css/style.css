@@ -343,3 +343,4 @@ body.touch .decorbar .keys { display: none; }
 @keyframes rot { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(90deg); } }
 @media (orientation: portrait) { body.touch #rotate { display: flex; } }
 body.at-title #touch { display: none; }
+.hud-tr .def { color: #e8d8b0; margin-left: auto; }

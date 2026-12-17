@@ -29,6 +29,7 @@ G.game = (function () {
     G.gfx.buildTiles();
     G.ui.init();
     G.dex.init();
+    G.equip.init();
     toTitle();
     requestAnimationFrame(loop);
   }

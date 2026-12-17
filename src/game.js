@@ -803,6 +803,8 @@ G.game = (function () {
     else if (e.state === 'wind' && ai === 'leap') lane(150 * 0.42, 10);
     else if (e.state === 'wind' && ai === 'toad') { const sp = e.hp < e.maxHp * 0.5 ? 130 : 105; const lx = e.x + (e.cx || 0) * sp * 0.6, ly = e.y + (e.cy || 0) * sp * 0.6; ctx.translate(lx - e.x, ly - e.y); ring(36); }
     else if (e.state === 'wind' && ai === 'slam') ring(30);
+    else if (e.state === 'wind' && ai === 'guard') lane(150 * 0.22 + 10, 12);
+    else if (e.state === 'wind' && ai === 'spit') { const a0 = Math.atan2(e.cy || 0, e.cx || 1); ctx.translate(Math.round(e.x), Math.round(e.y - 6)); for (const off of [-0.28, 0, 0.28]) { ctx.save(); ctx.rotate(a0 + off); ctx.fillRect(4, -1, 56, 2); ctx.restore(); } }
     ctx.restore();
   }
   function drawBubble(o) {

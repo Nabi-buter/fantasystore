@@ -338,6 +338,8 @@ G.D.enemies = {
   golem: { name: '바위 골렘', hp: 22, dmg: 3, speed: 14, ai: 'slam', w: 16, h: 12, drops: [['stone', 2, 4, 1], ['golem_core', 1, 1, 0.3], ['crystal', 1, 1, 0.35]], sprite: 'golem' },
   shade: { name: '그림자', hp: 10, dmg: 2, speed: 26, ai: 'blink', w: 12, h: 10, drops: [['shadow', 1, 1, 0.65]], sprite: 'shade' },
   shade_knight: { name: '그림자 기사', hp: 110, dmg: 3, speed: 30, ai: 'knight', w: 18, h: 14, boss: true, drops: [['shadow', 4, 6, 1], ['rift_shard', 2, 3, 1]], sprite: 'knight' },
+  crystal_crab: { name: '수정 집게게', hp: 12, dmg: 2, speed: 18, ai: 'spit', w: 14, h: 9, drops: [['crystal', 1, 1, 0.55], ['stone', 1, 2, 1]], sprite: 'crab' },
+  shade_guard: { name: '그림자 방패병', hp: 18, dmg: 2, speed: 20, ai: 'guard', w: 14, h: 14, drops: [['shadow', 1, 2, 0.85], ['iron', 1, 1, 0.3]], sprite: 'guard' },
   rift_heart: { name: '균열의 심장', hp: 200, dmg: 3, speed: 0, ai: 'heart', w: 36, h: 30, boss: true, drops: [['rift_core', 1, 1, 1]], sprite: 'heart' },
 };
 

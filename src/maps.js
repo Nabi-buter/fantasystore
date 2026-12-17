@@ -529,6 +529,7 @@ G.maps = (function () {
     m.enemiesInit = [];
     const add = (type, n) => { for (let k = 0; k < n; k++) { const s = pickSpot(); if (s) m.enemiesInit.push({ type, x: s[0] * 16 + 8, y: s[1] * 16 + 8 }); } };
     add('bat', 2 + floor); if (floor >= 3) add('golem', floor - 2); if (floor >= 4) add('shade', floor - 2);
+    if (floor >= 3) add('crystal_crab', floor >= 5 ? 2 : 1);
     if (floor <= 2) add('slime_blue', 2);
     renderGround(m);
     return m;
@@ -583,7 +584,7 @@ G.maps = (function () {
       for (const rm of rooms.slice(1)) {
         const n = r.int(1, 2) + (floor > 6 ? 1 : 0);
         const sc = echo ? { scale: 1 + (floor - 10) * 0.12, dmgBonus: floor >= 18 ? 2 : floor >= 14 ? 1 : 0 } : {};
-        for (let k = 0; k < n + (echo ? 1 : 0); k++) { const [x, y] = roomSpot(rm); m.enemiesInit.push(Object.assign({ type: echo ? r.pick(['shade', 'shade', 'wisp', 'golem']) : r() < 0.75 ? 'shade' : 'bat', x: x * 16 + 8, y: y * 16 + 8 }, sc)); }
+        for (let k = 0; k < n + (echo ? 1 : 0); k++) { const [x, y] = roomSpot(rm); m.enemiesInit.push(Object.assign({ type: echo ? r.pick(['shade', 'shade', 'wisp', 'golem', 'shade_guard', 'crystal_crab']) : floor >= 4 && r() < 0.22 ? 'shade_guard' : r() < 0.75 ? 'shade' : 'bat', x: x * 16 + 8, y: y * 16 + 8 }, sc)); }
         if (floor >= 3 && r() < 0.25) { const [x, y] = roomSpot(rm); m.enemiesInit.push({ type: 'golem', x: x * 16 + 8, y: y * 16 + 8 }); }
         // rift crystals / rocks
         for (let k = 0; k < r.int(1, 2); k++) {

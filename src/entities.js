@@ -214,7 +214,20 @@ G.ent = (function () {
     return { type, d, x, y, hp: d.hp, maxHp: d.hp, alive: true, state: 'idle', t: Math.random() * 2, dir: 'right', vx: 0, vy: 0, kbx: 0, kby: 0, flash: 0, frame: 0, invuln: 0, homeX: x, homeY: y, anim: Math.random() * 3, z: 0, timer2: 3 + Math.random() * 3, phase: 0 };
   }
   function hurtbox(e) { return { x: e.x - e.d.w / 2, y: e.y - e.d.h - (e.d.fly ? 6 : 0), w: e.d.w, h: e.d.h }; }
+  // a shade guard blocks blows that come at its shield (from the side it faces)
+  function blocks(e, src) {
+    if (e.d.ai !== 'guard' || e.state === 'rest' || e.state === 'dash' || !src) return false;
+    const dx = src.x - e.x, dy = src.y - e.y;
+    if (Math.abs(dy) > Math.abs(dx) * 1.2) return false; // from above/below: open
+    return (e.dir === 'left') === (dx < 0);
+  }
   function damageEnemy(e, dmg, src) {
+    if (blocks(e, src)) {
+      e.invuln = 0.1; floatNum(e.x, e.y - e.d.h - 8, '막힘', '#c8c8d8'); G.audio.sfx('tink');
+      burst(e.x + (e.dir === 'left' ? -7 : 7), e.y - 8, ['#ffffff', '#c8c8d8'], 4, { speed: 40 });
+      if (src === G.world.player) { const a = Math.atan2(src.y - e.y, src.x - e.x); src.kbx = Math.cos(a) * 90; src.kby = Math.sin(a) * 90; }
+      return;
+    }
     e.hp -= dmg; e.flash = 0.15; e.invuln = 0.1; // short, so a quick combo is never swallowed
     floatNum(e.x, e.y - e.d.h - 8, dmg, '#ffffff');
     G.audio.sfx('hit');
@@ -229,7 +242,7 @@ G.ent = (function () {
   function killEnemy(e) {
     e.alive = false;
     G.audio.sfx('enemyDie');
-    const cols = { slime: ['#6cc84a', '#9ae070'], slime_blue: ['#4a9ae8', '#8ac8ff'], boar: ['#8a5a3a', '#c89a6a'], bat: ['#5a3a6a', '#8a6a9a'], golem: ['#8a8478', '#5ae0ff'], shade: ['#2a1a3e', '#6a3aa0', '#c070ff'], shade_knight: ['#2a1a3e', '#c070ff', '#ff4ae0'], rift_heart: ['#ff7af0', '#c040e0', '#ffffff'] }[e.type] || ['#ffffff'];
+    const cols = { slime: ['#6cc84a', '#9ae070'], slime_blue: ['#4a9ae8', '#8ac8ff'], boar: ['#8a5a3a', '#c89a6a'], bat: ['#5a3a6a', '#8a6a9a'], golem: ['#8a8478', '#5ae0ff'], shade: ['#2a1a3e', '#6a3aa0', '#c070ff'], shade_knight: ['#2a1a3e', '#c070ff', '#ff4ae0'], rift_heart: ['#ff7af0', '#c040e0', '#ffffff'], crystal_crab: ['#4a8aa8', '#9af0ff'], shade_guard: ['#2a1a3e', '#6a3aa0', '#8a7aa8'] }[e.type] || ['#ffffff'];
     burst(e.x, e.y - e.d.h / 2, cols, e.d.boss ? 50 : 14, { speed: e.d.boss ? 110 : 60, life: e.d.boss ? 1.2 : 0.6 });
     rollDrops(e.d.drops, e.x, e.y - 4);
     G.state.stats.kills = (G.state.stats.kills || 0) + 1;
@@ -267,7 +280,7 @@ G.ent = (function () {
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
     const nx = dx / d, ny = dy / d;
     const sees = d < 110 && !G.cutscene.active && G.state.hp > 0;
-    if (Math.abs(dx) > 2) e.dir = dx < 0 ? 'left' : 'right';
+    if (Math.abs(dx) > 2 && e.d.ai !== 'guard') e.dir = dx < 0 ? 'left' : 'right';
     e.t -= dt;
     const sp = e.d.speed;
     switch (e.d.ai) {
@@ -361,6 +374,38 @@ G.ent = (function () {
           enemyMove(e, nx * sp * 0.6, ny * sp * 0.6, dt);
           if (e.t <= 0) { e.state = 'wind'; e.t = rage ? 0.4 : 0.6; e.cx = nx; e.cy = ny; }
         }
+        break;
+      }
+      case 'spit': {
+        // keeps its distance, scuttles sideways, then a telegraphed 3-way crystal volley
+        if (e.state === 'wind') {
+          if (e.t <= 0) {
+            e.state = 'rest'; e.t = 0.5;
+            const base = Math.atan2(e.cy, e.cx);
+            for (const off of [-0.28, 0, 0.28]) G.world.projectiles.push({ x: e.x, y: e.y - 6, vx: Math.cos(base + off) * 72, vy: Math.sin(base + off) * 72, r: 2, dmg: e.d.dmg, life: 2.2, col: '#9af0ff' });
+            G.audio.sfx('magic');
+          }
+        } else if (e.state === 'rest') { if (e.t <= 0) { e.state = 'idle'; e.t = 1.6 + Math.random(); } }
+        else if (sees) {
+          const radial = d < 46 ? -1 : d > 80 ? 1 : 0, side = Math.sin(e.anim * 1.3) > 0 ? 1 : -1;
+          enemyMove(e, (nx * radial - ny * side * 0.8) * sp, (ny * radial + nx * side * 0.8) * sp, dt);
+          if (e.t <= 0) { e.state = 'wind'; e.t = 0.6; e.cx = nx; e.cy = ny; }
+        } else if (e.t <= 0) { e.t = 1 + Math.random() * 2; const a = Math.random() * 6.28; e.vx = Math.cos(a) * sp * 0.5; e.vy = Math.sin(a) * sp * 0.5; }
+        else enemyMove(e, e.vx || 0, e.vy || 0, dt);
+        break;
+      }
+      case 'guard': {
+        // shield up front: it turns slowly, so roll past it or strike while it recovers
+        e.turnT = (e.turnT || 0) - dt;
+        if (e.turnT <= 0 && e.state !== 'dash' && e.state !== 'wind') { e.face = dx < 0 ? 'left' : 'right'; e.turnT = 0.9; }
+        e.dir = e.face || e.dir;
+        if (e.state === 'wind') { if (e.t <= 0) { e.state = 'dash'; e.t = 0.22; e.vx = e.cx * 150; e.vy = e.cy * 150; G.audio.sfx('swing'); } }
+        else if (e.state === 'dash') { enemyMove(e, e.vx, e.vy, dt); if (e.t <= 0) { e.state = 'rest'; e.t = 1.0; } }
+        else if (e.state === 'rest') { if (e.t <= 0) { e.state = 'chase'; e.t = 1.2 + Math.random(); } }
+        else if (sees) {
+          enemyMove(e, nx * sp, ny * sp, dt);
+          if (d < 40 && e.t <= 0) { e.state = 'wind'; e.t = 0.55; e.cx = nx; e.cy = ny; e.face = dx < 0 ? 'left' : 'right'; e.dir = e.face; }
+        } else enemyMove(e, Math.cos(e.anim * 0.5) * 8, Math.sin(e.anim * 0.7) * 8, dt);
         break;
       }
       case 'knight': bossKnight(e, dt, d, nx, ny); break;

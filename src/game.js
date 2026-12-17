@@ -314,7 +314,7 @@ G.game = (function () {
   function interact(o) {
     const S = G.state;
     if (o.kind === 'node') {
-      const p = G.world.player; p.state = 'attack'; p.t = 0.2; p.atkHit = true; p.tool = 'hand';
+      const p = G.world.player; p.state = 'attack'; p.t = p.atkDur = 0.2; p.atkHit = true; p.tool = 'hand';
       const N = G.maps.NODE[o.type];
       if (N.when === 'day' && !G.maps.isDay()) { G.ui.toast('꽃잎을 닫고 잠들어 있다. 낮에 피어난다.', 'info'); return; }
       if (N.when === 'night' && !G.maps.isNight()) { G.ui.toast('봉오리가 닫혀 있다. 밤이 되면 피어난다.', 'info'); return; }
@@ -468,9 +468,14 @@ G.game = (function () {
         if (Math.floor(before / 60) !== Math.floor(S.time / 60)) onHour();
         if (S.time >= 26 * 60) passOut();
       }
-      G.ent.updatePlayer(Wd.player, dt);
-      if (!G.cutscene.active) for (const e of Wd.enemies) if (e.alive) G.ent.updateEnemy(e, dt);
+      // hit-stop: a few frames of freeze on a connecting blow sells the impact
+      const edt = stopT > 0 ? 0 : dt; stopT = Math.max(0, stopT - dt);
+      G.ent.updatePlayer(Wd.player, edt); // dt 0 while frozen: inputs still get buffered
+      if (!G.cutscene.active && edt) for (const e of Wd.enemies) if (e.alive) G.ent.updateEnemy(e, dt);
       Wd.enemies = Wd.map.enemies = Wd.enemies.filter((e) => e.alive);
+      // in a fight, notifications fade back so they never cover the action
+      const fighting = Wd.enemies.some((e) => U.dist(e.x, e.y, Wd.player.x, Wd.player.y) < 130);
+      if (fighting !== inFight) { inFight = fighting; document.body.classList.toggle('combat', fighting); }
       G.ent.updateProjectiles(dt);
       G.ent.updateDrops(dt);
       G.shop.update(dt);
@@ -548,6 +553,8 @@ G.game = (function () {
   function snapCamera() { const [x, y] = camTarget(); camX = x; camY = y; }
   function updateCamera(dt) { const [x, y] = camTarget(); camX += (x - camX) * Math.min(1, dt * 8); camY += (y - camY) * Math.min(1, dt * 8); }
   function updateTitleCam() { camX = 120 + Math.sin(time * 0.05) * 80; camY = 90 + Math.sin(time * 0.03) * 10; }
+  let stopT = 0, inFight = false;
+  function hitStop(t) { stopT = Math.max(stopT, t); }
   function shake(a, t) { shakeA = Math.max(a, shakeT > 0 ? shakeA : 0); shakeT = Math.max(shakeT, t); }
 
   // ------------------------------------------------------------
@@ -749,9 +756,10 @@ G.game = (function () {
   }
   function drawTool(p) {
     const S = G.state;
-    const prog = 1 - p.t / 0.3; // 0..1
+    const prog = Math.min(1, (1 - p.t / (p.atkDur || 0.3)) * 1.35); // fast swing, then hold
     const base = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 }[p.dir];
-    const a = base - 1.2 + prog * 2.4 * (p.dir === 'left' ? -1 : 1);
+    const sgn = (p.dir === 'left' ? -1 : 1) * (p.combo % 2 ? -1 : 1); // combo swings alternate
+    const a = base - 1.2 * sgn + prog * 2.4 * sgn;
     const tpl = p.tool === 'axe' ? ['axe', { m: ['#a8b0bc', '#a8b0bc', '#d8e0ec', '#f0c840'][S.tools.axe] }] : p.tool === 'pick' ? ['pick', { m: ['#a8b0bc', '#a8b0bc', '#d8e0ec', '#7ae8ff'][S.tools.pick] }] : S.tools.sword === 3 ? ['blade', { m: '#ffd0a0', a: '#f8a040', d: '#c070ff' }] : ['sword', { m: ['#c8d0dc', '#c8d0dc', '#e8f0ff'][S.tools.sword] || '#c8d0dc', c: '#ffffff' }];
     const ic = G.gfx.icon(tpl[0], tpl[1]);
     const r = 9;
@@ -765,7 +773,7 @@ G.game = (function () {
     if (p.tool === 'sword' && prog > 0.2 && prog < 0.9) {
       ctx.fillStyle = 'rgba(255,255,255,0.7)';
       for (let k = 0; k < 8; k++) {
-        const aa = base - 1.2 + (prog * 2.4 - k * 0.12) * (p.dir === 'left' ? -1 : 1);
+        const aa = base - 1.2 * sgn + (prog * 2.4 - k * 0.12) * sgn;
         ctx.fillRect(Math.round(p.x + Math.cos(aa) * 15), Math.round(p.y - 10 + Math.sin(aa) * 15), 2, 2);
       }
     }
@@ -866,5 +874,5 @@ G.game = (function () {
     requestAnimationFrame(loop);
   }
 
-  return { boot, resize, toTitle, newGame, continueGame, changeMap, enterDungeon, revealLadder, updateMusic, advanceTime, sleep, playerFaint, shake, rebuildShop, get mode() { return mode; }, get focus() { return focus; }, get cam() { return { x: Math.round(camX), y: Math.round(camY) }; } };
+  return { boot, resize, toTitle, newGame, continueGame, changeMap, enterDungeon, revealLadder, updateMusic, advanceTime, sleep, playerFaint, shake, hitStop, rebuildShop, get mode() { return mode; }, get focus() { return focus; }, get cam() { return { x: Math.round(camX), y: Math.round(camY) }; } };
 })();

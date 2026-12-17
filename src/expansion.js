@@ -45,7 +45,7 @@ G.ext = (function () {
     st.stam -= 3;
     G.game.advanceTime(8);
     const p = G.world.player;
-    p.state = 'attack'; p.t = 0.3; p.atkHit = true; p.tool = 'hand';
+    p.state = 'attack'; p.t = p.atkDur = 0.3; p.atkHit = true; p.tool = 'hand';
     G.audio.sfx('swing');
     const f = pickFish();
     const caught = await fishGame(f);

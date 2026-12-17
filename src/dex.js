@@ -59,7 +59,7 @@ G.dex = (function () {
       const d = st();
       const first = !d.hunt[e.type];
       d.hunt[e.type] = (d.hunt[e.type] || 0) + 1;
-      if (first) G.ui.toast(`사냥 도감에 「${e.d.name}」 기록! (Y)`, 'quest');
+      if (first) G.ui.toast(`📖 도감 등록 · ${e.d.name}`, 'dex');
     });
   }
   function gathered(type) {
@@ -67,7 +67,7 @@ G.dex = (function () {
     const d = st();
     const first = !d.gather[type];
     d.gather[type] = (d.gather[type] || 0) + 1;
-    if (first) G.ui.toast(`채집 도감에 「${G.maps.NODE[type].name}」 기록! (Y)`, 'quest');
+    if (first) G.ui.toast(`📖 도감 등록 · ${G.maps.NODE[type].name}`, 'dex');
   }
   // ---------- sprites (cached data URLs, scaled x2) ----------
   const imgCache = {};

@@ -131,7 +131,7 @@ G.ui = (function () {
     $('#h-rn').textContent = Math.floor(S.rep.night);
     $('#h-def').textContent = G.equip.def() ? `🛡 ${G.equip.def()}` : '';
     $('#h-rank').textContent = G.D.ranks[G.rep.rank()].name;
-    $('#h-quest').innerHTML = `<b>목표</b> ${esc(G.story.objective())}`;
+    $('#h-quest').innerHTML = `<b>${questNew ? '새 목표' : '목표'}</b> ${esc(G.story.objective())}`;
     $('#h-loc').textContent = G.world && G.world.map ? G.world.map.name : '';
   }
   function hint(t) {
@@ -141,9 +141,10 @@ G.ui = (function () {
   function toast(text, kind = 'info') {
     const t = el('div', 'toast ' + kind, esc(text));
     toasts.appendChild(t);
-    while (toasts.children.length > 5) toasts.firstChild.remove();
-    setTimeout(() => t.classList.add('out'), 3600);
-    setTimeout(() => t.remove(), 4200);
+    while (toasts.children.length > 4) toasts.firstChild.remove();
+    const life = kind === 'quest' || kind === 'warn' ? 3600 : 2600;
+    setTimeout(() => t.classList.add('out'), life);
+    setTimeout(() => t.remove(), life + 450);
   }
   const pickAgg = {};
   function pickupToast(id, n, q) {
@@ -152,8 +153,8 @@ G.ui = (function () {
     if (ex && ex.el.isConnected) { ex.n += n; ex.el.querySelector('.pn').textContent = `+${ex.n}`; clearTimeout(ex.to); ex.to = setTimeout(() => ex.el.remove(), 2600); return; }
     const t = el('div', 'toast pick', `${icon(id, q)}<span>${esc(itemName(id, q))}</span><b class="pn">+${n}</b>`);
     toasts.appendChild(t);
-    while (toasts.children.length > 6) toasts.firstChild.remove();
-    pickAgg[key] = { el: t, n, to: setTimeout(() => t.remove(), 2600) };
+    while (toasts.children.length > 4) toasts.firstChild.remove();
+    pickAgg[key] = { el: t, n, to: setTimeout(() => t.remove(), 2200) };
   }
   function banner(title, sub) {
     bannerEl.innerHTML = `<div class="b-t">${esc(title)}</div>${sub ? `<div class="b-s">${esc(sub)}</div>` : ''}`;
@@ -162,10 +163,15 @@ G.ui = (function () {
     clearTimeout(bannerEl._t);
     bannerEl._t = setTimeout(() => { bannerEl.classList.add('out'); setTimeout(() => bannerEl.classList.add('hidden'), 500); }, 2600);
   }
+  let questNew = false;
   function questUpdate(text) {
     if (!text) return;
-    toast('새 목표: ' + text, 'quest');
+    // the objective strip (top-left) already shows it — flash that instead of
+    // dropping another box over the play area
     updateHUD();
+    const q = $('#h-quest');
+    if (q) { questNew = true; updateHUD(); q.classList.remove('new'); void q.offsetWidth; q.classList.add('new'); clearTimeout(q._t); q._t = setTimeout(() => { questNew = false; q.classList.remove('new'); updateHUD(); }, 3200); }
+    G.audio.sfx('blip');
   }
 
   // ------------------------------------------------------------

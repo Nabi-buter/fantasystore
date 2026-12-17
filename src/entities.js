@@ -42,16 +42,17 @@ G.ent = (function () {
 
   // ---------------- player ----------------
   function makePlayer(x, y) {
-    return { x, y, dir: 'down', anim: 0, moving: false, state: 'idle', t: 0, inv: 0, rollCd: 0, atkT: 0, atkHit: false, kbx: 0, kby: 0, tool: 'sword', flash: 0 };
+    return { x, y, dir: 'down', anim: 0, moving: false, state: 'idle', t: 0, inv: 0, rollCd: 0, atkT: 0, atkHit: false, kbx: 0, kby: 0, tool: 'sword', flash: 0, atkDur: 0.3, combo: 0, buf: null, bufT: 0 };
   }
   const DIRV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 
   function attackRect(p) {
     switch (p.dir) {
-      case 'down': return { x: p.x - 11, y: p.y - 4, w: 22, h: 18 };
-      case 'up': return { x: p.x - 11, y: p.y - 28, w: 22, h: 18 };
-      case 'left': return { x: p.x - 22, y: p.y - 18, w: 18, h: 18 };
-      default: return { x: p.x + 4, y: p.y - 18, w: 18, h: 18 };
+      // generous boxes: a swing that looks like it connects should connect
+      case 'down': return { x: p.x - 14, y: p.y - 6, w: 28, h: 22 };
+      case 'up': return { x: p.x - 14, y: p.y - 32, w: 28, h: 22 };
+      case 'left': return { x: p.x - 25, y: p.y - 21, w: 22, h: 24 };
+      default: return { x: p.x + 3, y: p.y - 21, w: 22, h: 24 };
     }
   }
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -78,6 +79,13 @@ G.ent = (function () {
     // knockback
     if (Math.abs(p.kbx) + Math.abs(p.kby) > 1) { move(p, p.kbx * dt, p.kby * dt); p.kbx *= 0.85; p.kby *= 0.85; }
 
+    // input buffer: a press during a swing/roll is remembered briefly, so
+    // mashing or pressing a hair early still comes out (no eaten inputs)
+    if (!locked) {
+      if (I.hit('dodge')) { p.buf = 'dodge'; p.bufT = 0.2; }
+      else if (I.hit('action') && G.world.map.type !== 'shop') { p.buf = 'action'; p.bufT = 0.2; }
+    }
+    p.bufT = Math.max(0, (p.bufT || 0) - dt); if (p.bufT <= 0) p.buf = null;
     if (p.state === 'roll') {
       p.t -= dt;
       const [dx, dy] = p.rollV;
@@ -88,10 +96,16 @@ G.ent = (function () {
     }
     if (p.state === 'attack') {
       p.t -= dt;
-      if (!p.atkHit && p.t < 0.17) { p.atkHit = true; doAttack(p); }
-      if (p.t <= 0) p.state = 'idle';
-      // slight movement allowed
-      move(p, ax * 20 * dt, ay * 20 * dt);
+      const dur = p.atkDur || 0.3;
+      // the blow lands early (snappy), the rest is recovery that can be cancelled
+      if (!p.atkHit && dur - p.t >= (p.tool === 'sword' ? 0.06 : 0.1)) { p.atkHit = true; doAttack(p); }
+      if (p.atkHit && !locked) {
+        if (p.buf === 'dodge' && p.rollCd <= 0) { p.state = 'idle'; startRoll(p, ax, ay); return; }
+        if (p.buf === 'action' && p.tool === 'sword' && (p.combo || 0) < 2 && p.t < dur * 0.45) { p.buf = null; startAttack(p, ax, ay, true); return; }
+      }
+      if (p.t <= 0) { p.state = 'idle'; p.combo = 0; }
+      // can drift while swinging
+      move(p, ax * 32 * dt, ay * 32 * dt);
       return;
     }
     p.moving = ax !== 0 || ay !== 0;
@@ -103,29 +117,49 @@ G.ent = (function () {
       if (Math.floor(p.anim) % 2 === 0 && Math.random() < 0.05 && G.world.map.type !== 'shop') G.world.particles.push({ x: p.x, y: p.y, vx: 0, vy: -6, life: 0.25, max: 0.25, col: '#d8c8a8', size: 1, grav: 0 });
     } else p.anim = 0;
     if (locked) return;
-    if (I.hit('dodge') && p.rollCd <= 0) {
-      const d = p.moving ? [ax, ay] : DIRV[p.dir];
-      const len = Math.hypot(d[0], d[1]) || 1;
-      p.state = 'roll'; p.t = 0.22; p.inv = Math.max(p.inv, 0.28); p.rollCd = 0.45;
-      p.rollV = [(d[0] / len) * 170, (d[1] / len) * 170];
-      G.audio.sfx('dodge');
-      return;
-    }
-    if (I.hit('action') && G.world.map.type !== 'shop') {
-      startAttack(p);
-    }
+    if (p.buf === 'dodge' && p.rollCd <= 0) { startRoll(p, ax, ay); return; }
+    if (p.buf === 'action' && G.world.map.type !== 'shop') { p.buf = null; startAttack(p, ax, ay); }
   }
 
-  function startAttack(p) {
+  function startRoll(p, ax, ay) {
+    p.buf = null;
+    const d = ax || ay ? [ax, ay] : DIRV[p.dir];
+    if (ax || ay) { if (Math.abs(ax) > Math.abs(ay)) p.dir = ax < 0 ? 'left' : 'right'; else p.dir = ay < 0 ? 'up' : 'down'; }
+    const len = Math.hypot(d[0], d[1]) || 1;
+    p.state = 'roll'; p.t = 0.22; p.inv = Math.max(p.inv, 0.28); p.rollCd = 0.4; p.combo = 0;
+    p.rollV = [(d[0] / len) * 175, (d[1] / len) * 175];
+    p.kbx = p.kby = 0;
+    G.audio.sfx('dodge');
+  }
+
+  // turn toward what the player means to hit: the stick first, else the
+  // nearest enemy close by (light aim assist, a big help on touch screens)
+  function aim(p, ax, ay) {
+    if (ax || ay) { if (Math.abs(ax) > Math.abs(ay)) p.dir = ax < 0 ? 'left' : 'right'; else p.dir = ay < 0 ? 'up' : 'down'; return; }
+    let best = null, bd = 40;
+    for (const e of G.world.enemies) {
+      if (!e.alive) continue;
+      const d = U.dist(p.x, p.y - 8, e.x, e.y - e.d.h / 2);
+      if (d < bd) { bd = d; best = e; }
+    }
+    if (!best) return;
+    const dx = best.x - p.x, dy = (best.y - best.d.h / 2) - (p.y - 8);
+    if (Math.abs(dx) > Math.abs(dy)) p.dir = dx < 0 ? 'left' : 'right'; else p.dir = dy < 0 ? 'up' : 'down';
+  }
+
+  function startAttack(p, ax = 0, ay = 0, chain = false) {
     const S = G.state;
-    const node = facingNode(p);
+    let node = facingNode(p);
+    if (!node) { aim(p, ax, ay); node = facingNode(p); }
     let tool = 'sword';
     if (node) { const N = G.maps.NODE[node.type]; tool = N.tool === 'hand' ? 'hand' : N.tool; if (tool === 'pick' && S.tools.pick === 0) tool = 'hand'; }
     p.tool = tool;
     const cost = tool === 'sword' ? 0 : tool === 'hand' ? 0 : 2;
     if (cost && S.stam < cost) { G.ui.toast('기력이 부족하다… 무언가 먹거나 잠을 자자.', 'warn'); G.audio.sfx('fail'); return; }
     S.stam = Math.max(0, S.stam - cost);
-    p.state = 'attack'; p.t = tool === 'hand' ? 0.22 : 0.3; p.atkHit = false;
+    p.atkDur = tool === 'hand' ? 0.22 : tool === 'sword' ? 0.26 : 0.3;
+    p.state = 'attack'; p.t = p.atkDur; p.atkHit = false;
+    p.combo = chain ? (p.combo || 0) + 1 : 0;
     if (tool !== 'hand') G.audio.sfx('swing');
   }
 
@@ -142,7 +176,7 @@ G.ent = (function () {
       if (overlap(ar, hurtbox(e))) { damageEnemy(e, Math.max(1, Math.round(dmg)), p); hitAny = true; }
     }
     // thieves in shop are handled in shop module
-    if (hitAny) G.game.shake(2, 0.12);
+    if (hitAny) { G.game.shake(2, 0.1); G.game.hitStop(0.05); }
   }
 
   function hitNode(p, o) {
@@ -181,11 +215,12 @@ G.ent = (function () {
   }
   function hurtbox(e) { return { x: e.x - e.d.w / 2, y: e.y - e.d.h - (e.d.fly ? 6 : 0), w: e.d.w, h: e.d.h }; }
   function damageEnemy(e, dmg, src) {
-    e.hp -= dmg; e.flash = 0.15; e.invuln = 0.18;
+    e.hp -= dmg; e.flash = 0.15; e.invuln = 0.1; // short, so a quick combo is never swallowed
     floatNum(e.x, e.y - e.d.h - 8, dmg, '#ffffff');
     G.audio.sfx('hit');
     const a = Math.atan2(e.y - src.y, e.x - src.x);
-    const kb = e.d.boss ? 40 : 150;
+    // light pushback inside a combo keeps the target in reach; the 3rd blow sends it flying
+    const kb = e.d.boss ? 40 : src === G.world.player && (src.combo || 0) < 2 ? 70 : 150;
     e.kbx = Math.cos(a) * kb; e.kby = Math.sin(a) * kb;
     if (e.state === 'idle') e.state = 'chase';
     burst(e.x, e.y - e.d.h / 2, e.type.startsWith('shade') || e.type === 'rift_heart' ? ['#6a3aa0', '#2a1a3e', '#c070ff'] : e.type === 'wisp' ? ['#7af0c8', '#e0fff4'] : ['#ffffff', '#ffe0a0'], 5, { speed: 50 });
@@ -209,7 +244,9 @@ G.ent = (function () {
     G.state.hp = Math.max(0, G.state.hp - dmg);
     p.inv = 0.9; p.flash = 0.3;
     const a = Math.atan2(p.y - sy, p.x - sx);
-    p.kbx = Math.cos(a) * 160; p.kby = Math.sin(a) * 160;
+    p.kbx = Math.cos(a) * 115; p.kby = Math.sin(a) * 115;
+    if (p.state === 'attack') { p.state = 'idle'; p.combo = 0; } // a hit interrupts the swing
+    p.buf = null;
     G.audio.sfx('hurt'); G.game.shake(3, 0.2);
     floatNum(p.x, p.y - 26, '-' + dmg, '#ff6a6a');
     burst(p.x, p.y - 10, ['#ff6a6a', '#ffffff'], 6);

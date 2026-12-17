@@ -1,0 +1,25 @@
+{
+  "name": "Fantasy Store — 황혼상점",
+  "short_name": "황혼상점",
+  "description": "낮에는 용사에게, 밤에는 마왕의 백성에게. 픽셀 아트 상점 경영 RPG.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0c0912",
+  "theme_color": "#0c0912",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -68,8 +68,9 @@ G.ui = (function () {
   function layout() {
     const cv = $('#game');
     const r = cv.getBoundingClientRect();
-    const k = r.width / 768;
-    Object.assign(root.style, { left: r.left + 'px', top: r.top + 'px', transform: `scale(${k})` });
+    // UI is laid out on a 432px-tall stage; its width follows the (possibly widened) canvas
+    const k = r.height / 432;
+    Object.assign(root.style, { left: r.left + 'px', top: r.top + 'px', width: r.width / k + 'px', transform: `scale(${k})` });
   }
 
   function onKey(e) {
@@ -705,11 +706,28 @@ G.ui = (function () {
     p.querySelector('[data-a=help]').onclick = () => help();
     p.querySelector('[data-a=title]').onclick = () => { closeAll(); G.game.toTitle(); };
   }
+  // ---------- full screen ----------
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function goFullscreen() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req || fsEl()) return Promise.resolve(!!fsEl());
+    let r;
+    try { r = req.call(el, { navigationUI: 'hide' }); } catch (e) { return Promise.resolve(false); }
+    return Promise.resolve(r).then(() => {
+      try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not supported */ }
+      return true;
+    }).catch(() => false);
+  }
+  function exitFullscreen() { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex && fsEl()) try { ex.call(document); } catch (e) { /* ignore */ } }
+  const standalone = () => (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || navigator.standalone === true;
+  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const fsHint = () => (isIOS() ? '아이폰은 Safari 공유 버튼 → 「홈 화면에 추가」로 열면 전체 화면으로 플레이할 수 있어요.' : '이 브라우저에서는 전체 화면을 쓸 수 없어요. 홈 화면에 추가해 보세요.');
   function settings() {
     const p = openPanel('settings', '설정', `<div class="settings"><label>배경음악 <input type="range" min="0" max="1" step="0.05" value="${G.audio.vol.music}" data-v="music"></label><label>효과음 <input type="range" min="0" max="1" step="0.05" value="${G.audio.vol.sfx}" data-v="sfx"></label><label><input type="checkbox" data-full> 전체 화면</label></div>`);
     p.querySelectorAll('[data-v]').forEach((i) => (i.oninput = () => { G.audio.setVol(i.dataset.v, +i.value); if (i.dataset.v === 'sfx') G.audio.sfx('coin'); }));
-    const f = p.querySelector('[data-full]'); f.checked = !!document.fullscreenElement;
-    f.onchange = () => { if (f.checked) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen && document.exitFullscreen(); };
+    const f = p.querySelector('[data-full]'); f.checked = !!fsEl() || standalone();
+    f.onchange = () => { if (f.checked) goFullscreen().then((ok) => { if (!ok && !standalone()) { f.checked = false; toast(fsHint(), 'warn'); } }); else exitFullscreen(); };
   }
   function help() {
     openPanel('help', '조작법 · 도움말', `<div class="help"><div><h3>조작</h3><p>이동 <kbd>WASD</kbd>/<kbd>방향키</kbd></p><p>채집 · 공격 <kbd>Space</kbd>/<kbd>J</kbd></p><p>상호작용 · 대화 <kbd>E</kbd></p><p>구르기 (무적) <kbd>Shift</kbd>/<kbd>K</kbd></p><p>가방 <kbd>I</kbd> · 일지 <kbd>Q</kbd> · 도감 <kbd>Y</kbd> · 장부 <kbd>L</kbd></p><p>회복 아이템 사용 <kbd>R</kbd> · 메뉴 <kbd>Esc</kbd></p><p>가게 꾸미기 (가게 안, 영업 외) <kbd>B</kbd></p><p>게임패드 지원 (A 행동 · B 구르기 · X 상호작용)</p></div>
@@ -724,7 +742,7 @@ G.ui = (function () {
     toasts.innerHTML = ''; hint(null);
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.4 · 마우스/키보드/게임패드</div>`);
+      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.4 · 마우스/키보드/게임패드/터치</div>`);
     root.appendChild(o);
     overlayBusy++;
     const leave = () => { o.remove(); overlayBusy--; };
@@ -815,6 +833,14 @@ G.ui = (function () {
     const t = $('#touch');
     t.classList.remove('hidden');
     document.body.classList.add('touch');
+    G.game && G.game.resize && G.game.resize();
+    // phones: go full screen (and lock landscape) on the first tap; iPhone Safari can't, so explain once
+    const firstTap = () => {
+      document.removeEventListener('touchend', firstTap, true);
+      if (standalone()) return;
+      goFullscreen().then((ok) => { if (!ok && isIOS()) setTimeout(() => toast(fsHint(), 'quest'), 800); });
+    };
+    document.addEventListener('touchend', firstTap, true);
     const stick = $('#t-stick'), knob = stick.querySelector('i');
     let sid = null, cx = 0, cy = 0;
     stick.addEventListener('pointerdown', (e) => { sid = e.pointerId; const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; stick.setPointerCapture(sid); mv(e); });

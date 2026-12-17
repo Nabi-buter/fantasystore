@@ -3,7 +3,8 @@
 // ============================================================
 'use strict';
 G.game = (function () {
-  const U = G.U, W = G.W, H = G.H;
+  const U = G.U, H = G.H;
+  let W = G.W; // view width: widened to the screen's aspect ratio in resize()
   let cv, ctx, lightCv, lctx;
   let mode = 'boot'; // boot | title | play
   let camX = 0, camY = 0, shakeA = 0, shakeT = 0;
@@ -23,6 +24,8 @@ G.game = (function () {
     [lightCv, lctx] = G.gfx.mk(W, H);
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
     G.gfx.buildTiles();
     G.ui.init();
     G.dex.init();
@@ -30,11 +33,26 @@ G.game = (function () {
     requestAnimationFrame(loop);
   }
   function resize() {
-    const ww = window.innerWidth, wh = window.innerHeight;
+    const vv = window.visualViewport;
+    // keep the picture inside the safe area (notch / home indicator); the edges show the dark page
+    const sf = document.getElementById('safe'), cs = sf ? getComputedStyle(sf) : null;
+    const inset = (k) => (cs ? parseFloat(cs['padding' + k]) || 0 : 0);
+    const iL = inset('Left'), iR = inset('Right'), iT = inset('Top'), iB = inset('Bottom');
+    const ww = (vv ? vv.width : window.innerWidth) - iL - iR, wh = (vv ? vv.height : window.innerHeight) - iT - iB;
+    const touch = document.body.classList.contains('touch') || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    // widen the internal view to the screen's aspect ratio (phones are ~19.5:9), so the
+    // picture fills the screen edge to edge instead of leaving bars at the sides
+    const nw = Math.max(G.W, Math.min(560, Math.round((H * ww) / wh / 2) * 2));
+    if (nw !== W || cv.width !== W) {
+      W = nw; G.viewW = W;
+      cv.width = W; cv.height = H; ctx.imageSmoothingEnabled = false;
+      [lightCv, lctx] = G.gfx.mk(W, H);
+    }
     let s = Math.min(ww / W, wh / H);
-    if (s >= 2) s = Math.floor(s);
-    cv.style.width = Math.floor(W * s) + 'px';
-    cv.style.height = Math.floor(H * s) + 'px';
+    if (!touch && s >= 2) s = Math.floor(s); // crisp integer scaling on desktop only
+    cv.style.width = Math.round(W * s) + 'px';
+    cv.style.height = Math.round(H * s) + 'px';
+    cv.style.transform = (iL || iR || iT || iB) ? `translate(${(iL - iR) / 2}px, ${(iT - iB) / 2}px)` : '';
     G.ui && G.ui.layout && setTimeout(G.ui.layout, 0);
   }
 
@@ -43,6 +61,7 @@ G.game = (function () {
   // ------------------------------------------------------------
   function toTitle() {
     mode = 'title';
+    document.body.classList.add('at-title'); // hides the touch controls behind the title menu
     G.shop.isOpen() && G.shop.close();
     G.state = G.newState('');
     G.state.time = 17.5 * 60;
@@ -53,6 +72,7 @@ G.game = (function () {
     G.ui.title();
   }
   async function newGame(name, slot) {
+    document.body.classList.remove('at-title');
     G.slot = slot || G.slot || 1;
     G.deleteSlot(G.slot);
     G.state = G.newState(G.cleanName(name));
@@ -69,6 +89,7 @@ G.game = (function () {
     G.saveGame();
   }
   function continueGame(slot, imported) {
+    document.body.classList.remove('at-title');
     if (slot) G.slot = slot;
     const s = imported || G.loadGame();
     if (!s) { toTitle(); return; }
@@ -844,5 +865,5 @@ G.game = (function () {
     requestAnimationFrame(loop);
   }
 
-  return { boot, toTitle, newGame, continueGame, changeMap, enterDungeon, revealLadder, updateMusic, advanceTime, sleep, playerFaint, shake, rebuildShop, get mode() { return mode; }, get focus() { return focus; }, get cam() { return { x: Math.round(camX), y: Math.round(camY) }; } };
+  return { boot, resize, toTitle, newGame, continueGame, changeMap, enterDungeon, revealLadder, updateMusic, advanceTime, sleep, playerFaint, shake, rebuildShop, get mode() { return mode; }, get focus() { return focus; }, get cam() { return { x: Math.round(camX), y: Math.round(camY) }; } };
 })();

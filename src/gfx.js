@@ -1657,7 +1657,7 @@ G.gfx = (function () {
 
   // The shop building — roof split into sun (gold) and moon (indigo) halves
   // The Twilight Shop — a small fantasy cottage-shop, same size as the original (112x100):
-  // mossy plum shingle roof with a sun-and-moon dormer, half-timbered plaster over a rubble-stone
+  // mossy amber-terracotta shingle roof with a sun-and-moon dormer, half-timbered plaster over a rubble-stone
   // base, small leaded windows with shutters, a heavy arched door under a little shingled hood,
   // and a carved wooden sign on an iron bracket. One dusk palette throughout.
   function shopBuilding() {
@@ -1666,8 +1666,8 @@ G.gfx = (function () {
     const [c, x] = mk(W, H);
     const P = painter(x);
     const C = {
-      roof: '#74506e', roofD: '#4c3050', roofL: '#96708c', moss: '#6a8a52', mossD: '#4e6a40',
-      plas: '#e0cfb2', plasS: '#c8b494', tim: '#5a3c30', timL: '#74503e',
+      roof: '#bc6a40', roofD: '#86432e', roofL: '#e0925c', moss: '#6a8a52', mossD: '#4e6a40',
+      plas: '#ead2a8', plasS: '#d2b488', tim: '#5a3c30', timL: '#74503e',
       stone: '#8e8678', stoneD: '#605a50', stoneL: '#aca494',
       glass: '#4a5a6a', lead: '#2e2a30', shine: '#a8c0d0', wood: '#7a4e34', woodD: '#5a3826', woodL: '#946040',
     };
@@ -1733,7 +1733,7 @@ G.gfx = (function () {
     for (let Y = 10; Y < 40; Y++) { const half = Math.round(3 + 14 * (Y - 10) / 30); for (let X = MID - half - 2; X < MID + half + 2; X++) P(X < MID - half || X >= MID + half ? C.roofD : C.plas, X, Y); }
     for (let Y = 8; Y < 13; Y++) P(C.roofD, MID - 2, Y, 4, 1);
     P(C.tim, MID - 14, 38, 28, 2);
-    disc(MID, 27, 8.5, C.tim); disc(MID, 27, 7, '#3e2a44');
+    disc(MID, 27, 8.5, C.tim); disc(MID, 27, 7, '#4a2e3a');
     for (let a = 0; a < 7; a++) { const an = Math.PI / 2 + (a + 0.5) * Math.PI / 7; P('#f0c060', Math.round(MID - 3 + Math.cos(an) * 4.6), Math.round(27 + Math.sin(an) * 4.6)); }
     disc(MID - 3, 27, 2.4, '#f09a20'); P('#ffe070', MID - 4, 26);
     disc(MID + 3, 27, 3.2, '#e8e8ff', (X, Y) => (X - (MID + 5)) ** 2 + (Y - 25.5) ** 2 > 8);

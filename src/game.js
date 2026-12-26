@@ -30,6 +30,7 @@ G.game = (function () {
     G.ui.init();
     G.dex.init();
     G.equip.init();
+    G.ach.init();
     G.opts.apply();
     toTitle();
     requestAnimationFrame(loop);

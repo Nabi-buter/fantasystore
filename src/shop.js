@@ -138,12 +138,20 @@ G.shop = (function () {
       s.customers.push(c); G.world.actors.push(c);
       return;
     }
-    const type = pickType(s.faction);
-    const r = G.U.rng((Math.random() * 1e9) | 0);
+    // a regular (단골) drops by now and then: same face, same habits
+    const reg = pickRegular(s.faction);
+    const type = reg ? reg.type : pickType(s.faction);
+    const seed = reg ? reg.r.seed : (Math.random() * 1e9) | 0;
+    const r = G.U.rng(seed);
     const spec = type.gen(r);
     const c = makeActor(spec, d.x, d.y + 6);
     c.faction = s.faction === 'twilight' ? (G.D.customerTypes.day.includes(type) ? 'day' : 'night') : s.faction;
-    Object.assign(c, { customer: true, type, name: type.name, state: 'enter', looks: 0, patience: (S.upgrades.bell ? 45 : 30) + G.decor.patienceBonus(c.faction), speed: 34 + Math.random() * 10 });
+    Object.assign(c, { customer: true, type, seed, name: type.name, state: 'enter', looks: 0, patience: (S.upgrades.bell ? 45 : 30) + G.decor.patienceBonus(c.faction), speed: 34 + Math.random() * 10 });
+    if (reg) {
+      c.regular = reg.r; c.name = `단골 ${reg.r.n}`; c.patience += 12; reg.r.v = Math.min(9999, (reg.r.v || 1) + 1);
+      session.regularsToday = (session.regularsToday || 0) + 1;
+      setTimeout(() => { if (c.state !== 'gone') { say(c, 'heart', 2); G.ent.floatNum(c.x, c.y - 30, '또 왔어요!', '#ffd0e0'); } }, 600);
+    }
     S.stats.customers++;
     // wish (special order) customers
     if (Math.random() < 0.14) {
@@ -160,8 +168,8 @@ G.shop = (function () {
   function chooseShelf(c) {
     const slots = displayedSlots().filter((i) => !c.seen || !c.seen.includes(i));
     if (!slots.length) { leave(c, c.looks ? 'meh' : 'think'); return; }
-    // weight by liking
-    const w = slots.map((i) => { const id = G.inv.parse(G.state.displays[i].key).id; const it = G.D.items[id]; return c.type.likes.includes(it.cat) ? 3 : 1; });
+    // weight by liking; a regular heads straight for their usual
+    const w = slots.map((i) => { const id = G.inv.parse(G.state.displays[i].key).id; const it = G.D.items[id]; return c.regular && c.regular.fav === id ? 12 : c.type.likes.includes(it.cat) ? 3 : 1; });
     let tot = w.reduce((a, b) => a + b, 0), r = Math.random() * tot, pick = slots[0];
     for (let k = 0; k < slots.length; k++) { r -= w[k]; if (r <= 0) { pick = slots[k]; break; } }
     c.slot = pick; c.seen = (c.seen || []).concat(pick);
@@ -382,6 +390,33 @@ G.shop = (function () {
     finishSale(c, c.carry.price, c.carry.react, c.carry.id);
     return true;
   }
+  // ---------- regulars (단골) ----------
+  const REG_NAMES = {
+    day: ['한나', '도윤', '미르', '세라', '루크', '아린', '토마', '벨라', '하준', '엘라', '노아', '소피'],
+    night: ['그룩', '비비', '쿠루', '자자', '모르', '키키', '바스', '루루', '고고', '네네', '프룸', '샤샤'],
+  };
+  const MAX_REG = 10;
+  function regulars() { const S = G.state; if (!Array.isArray(S.regulars)) S.regulars = []; return S.regulars; }
+  function typeOf(r) { return (G.D.customerTypes[r.f] || []).find((t) => t.id === r.t); }
+  function pickRegular(faction) {
+    const list = regulars().filter((r) => (faction === 'twilight' || r.f === faction) && typeOf(r));
+    if (!list.length || Math.random() > Math.min(0.28, 0.08 + list.length * 0.03)) return null;
+    const here = new Set(session.customers.filter((c) => c.regular).map((c) => c.regular));
+    const free = list.filter((r) => !here.has(r));
+    if (!free.length) return null;
+    const r = free[Math.floor(Math.random() * free.length)];
+    return { r, type: typeOf(r) };
+  }
+  function makeRegular(c, id) {
+    const list = regulars();
+    if (list.length >= MAX_REG || !c.type || !c.type.id) return;
+    const pool = REG_NAMES[c.faction] || REG_NAMES.day, used = new Set(list.map((r) => r.n));
+    const n = pool.find((x) => !used.has(x)); if (!n) return;
+    const r = { seed: c.seed, f: c.faction, t: c.type.id, n, v: 1, fav: id };
+    list.push(r); c.regular = r;
+    setTimeout(() => { G.ent.floatNum(c.x, c.y - 38, '♥ 단골!', '#ff9ac0'); G.ui.toast(`${c.type.name} 「${n}」 님이 단골이 되었다. 가끔 다시 들를 것이다.`, 'good'); }, 400);
+  }
+
   function finishSale(c, price, rx, id, bonusRep = 0) {
     const s = session, S = G.state;
     S.gold += price; S.stats.earned += price; S.stats.sold++; S.today.earned += price; S.today.sold++;
@@ -392,10 +427,17 @@ G.shop = (function () {
     G.ent.floatNum(c.x, c.y - 28, '+' + price + 'G', '#ffe060');
     G.ent.burst(c.x, c.y - 20, ['#ffe060', '#fff4c0'], 8, { speed: 40, grav: 60 });
     c.carry = null; c.wish = null;
+    // regulars leave a small tip when pleased; delighted strangers may become regulars
+    if (c.regular && (rx === 'heart' || rx === 'happy')) {
+      const tip = Math.max(1, Math.round(price * (rx === 'heart' ? 0.15 : 0.08)));
+      S.gold += tip; S.stats.earned += tip; S.today.earned += tip; if (s) s.earned += tip;
+      setTimeout(() => G.ent.floatNum(c.x, c.y - 38, `팁 +${tip}G`, '#ffd0e0'), 350);
+      if (!c.regular.fav || Math.random() < 0.3) c.regular.fav = id;
+    } else if (!c.named && !c.regular && c.seed != null && (rx === 'heart' || (rx === 'happy' && Math.random() < 0.35)) && Math.random() < 0.3) makeRegular(c, id);
     say(c, rx === 'heart' ? 'heart' : 'happy', 2);
     leave(c);
     G.bus.emit('sale', { id, price, faction: c.faction });
   }
 
-  return { isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
+  return { regulars, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
 })();

@@ -356,3 +356,12 @@ body.bigtext .toast { font-size: 12px; }
 body.bigtext .hud-quest { font-size: 13px; max-width: 340px; }
 body.bigtext .panel { font-size: 13px; }
 .settings label:has(input[type=checkbox]) { justify-content: flex-start; }
+/* achievements */
+.achp .p-body { max-height: 360px; overflow-y: auto; }
+.ac-top { margin-bottom: 6px; }
+.ac-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ac-card { display: flex; gap: 8px; align-items: center; padding: 5px 8px; background: rgba(0, 0, 0, .25); border: 1px solid var(--edge2); }
+.ac-card .ac-ic { font-size: 20px; width: 28px; text-align: center; }
+.ac-card b { font-size: 12px; } .ac-card p { margin: 1px 0 0; font-size: 10px; color: var(--dim); } .ac-card small { font-size: 9px; color: var(--edge); }
+.ac-card.got { border-color: var(--edge); background: rgba(120, 90, 40, .25); }
+.ac-card.lock { opacity: .6; }

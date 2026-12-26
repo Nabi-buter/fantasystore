@@ -9,7 +9,7 @@ G.newState = function (name) {
     version: 1, name: name || '리오', day: 1, time: 6 * 60,
     gold: 60, hp: 10, maxHp: 10, stam: 100, maxStam: 100,
     inv: { herb: 1 }, tools: { axe: 1, pick: 0, sword: 1, rod: 0 }, event: null,
-    flags: {}, upgrades: {}, decor: { owned: {}, placed: [] }, dex: { gather: {}, hunt: {} }, equip: { armor: null }, displays: new Array(8).fill(null),
+    flags: {}, upgrades: {}, decor: { owned: {}, placed: [] }, dex: { gather: {}, hunt: {} }, equip: { armor: null }, ach: {}, regulars: [], displays: new Array(8).fill(null),
     rep: { day: 0, night: 0 }, aff: {}, met: {},
     req: { active: {}, done: {} }, board: { day: [], night: [], refreshed: 0, done: 0 },
     ledger: {}, story: { step: 0 }, trend: 8, weather: 'clear',
@@ -117,6 +117,13 @@ G.cleanName = function (v) {
     for (const k in s.dex.gather) if (NODES && !NODES[k]) delete s.dex.gather[k]; else s.dex.gather[k] = int(s.dex.gather[k], 0, 1e9);
     for (const k in s.dex.hunt) if (!D.enemies[k]) delete s.dex.hunt[k]; else s.dex.hunt[k] = int(s.dex.hunt[k], 0, 1e9);
     delete s.dex.items;
+    // regulars: a short list of plain records
+    if (!Array.isArray(s.regulars)) s.regulars = [];
+    s.regulars = s.regulars.filter((r) => isObj(r) && (r.f === 'day' || r.f === 'night') && typeof r.t === 'string' && (D.customerTypes[r.f] || []).some((t) => t.id === r.t)).slice(0, 10)
+      .map((r) => ({ seed: int(r.seed, 0, 2e9), f: r.f, t: r.t, n: G.cleanName(r.n), v: int(r.v, 1, 9999), fav: typeof r.fav === 'string' && D.items[r.fav] ? r.fav : null }));
+    // achievements: only known ids, day numbers
+    if (!isObj(s.ach)) s.ach = {};
+    for (const k in s.ach) if (!G.ach || !G.ach.LIST.some((a) => a[0] === k)) delete s.ach[k]; else s.ach[k] = int(s.ach[k], 1, 99999);
     s.shopOpen = null;
     s.location = 'shop';
     s.version = 1;

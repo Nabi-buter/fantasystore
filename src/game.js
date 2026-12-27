@@ -237,6 +237,7 @@ G.game = (function () {
       if (S.event === 'meteor') S.weather = 'clear';
       delete cache.forest; delete cache.marsh;
       G.story.refreshBoard();
+      G.shop.expireFavors();
       G.world.actors = [];
       setMap(getMap('shop'), 32, 104);
       G.world.player.dir = 'down';

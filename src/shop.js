@@ -158,7 +158,7 @@ G.shop = (function () {
       const wishPool = Object.values(G.D.items).filter((it) => it.cat !== 'mat' && it.cat !== 'quest' && type.likes.includes(it.cat) && tasteOf(it, s.faction) >= 0.9);
       if (wishPool.length) { c.wish = wishPool[Math.floor(Math.random() * wishPool.length)].id; }
     }
-    if (c.wish) goToQueue(c);
+    if (c.wish || (c.regular && c.regular.req)) goToQueue(c);
     else chooseShelf(c);
     s.customers.push(c); G.world.actors.push(c);
     if (S.upgrades.bell) G.audio.sfx('bell');
@@ -360,6 +360,10 @@ G.shop = (function () {
     const c = front();
     if (!c) return false;
     if (c.named) { G.ui.npcDialog(c.named, () => { leave(c, 'happy'); }); return true; }
+    if (c.regular && !c.favorTalked && favorTalk(c)) return true;
+    return checkoutRest(c);
+  }
+  function checkoutRest(c) {
     if (c.wish) {
       const it = G.D.items[c.wish];
       const stock = G.inv.list((x) => x.id === c.wish);
@@ -400,11 +404,13 @@ G.shop = (function () {
   function typeOf(r) { return (G.D.customerTypes[r.f] || []).find((t) => t.id === r.t); }
   function pickRegular(faction) {
     const list = regulars().filter((r) => (faction === 'twilight' || r.f === faction) && typeOf(r));
-    if (!list.length || Math.random() > Math.min(0.28, 0.08 + list.length * 0.03)) return null;
+    const want = list.some((r) => r.req) ? 0.12 : 0;
+    if (!list.length || Math.random() > Math.min(0.34, 0.08 + list.length * 0.03 + want)) return null;
     const here = new Set(session.customers.filter((c) => c.regular).map((c) => c.regular));
     const free = list.filter((r) => !here.has(r));
     if (!free.length) return null;
-    const r = free[Math.floor(Math.random() * free.length)];
+    const asking = free.filter((r) => r.req);
+    const r = asking.length && Math.random() < 0.6 ? asking[Math.floor(Math.random() * asking.length)] : free[Math.floor(Math.random() * free.length)];
     return { r, type: typeOf(r) };
   }
   function makeRegular(c, id) {
@@ -415,6 +421,85 @@ G.shop = (function () {
     const r = { seed: c.seed, f: c.faction, t: c.type.id, n, v: 1, fav: id };
     list.push(r); c.regular = r;
     setTimeout(() => { G.ent.floatNum(c.x, c.y - 38, '♥ 단골!', '#ff9ac0'); G.ui.toast(`${c.type.name} 「${n}」 님이 단골이 되었다. 가끔 다시 들를 것이다.`, 'good'); }, 400);
+  }
+
+  // ---------- regulars' personal favors (단골 부탁) ----------
+  const FAVOR_DAYS = 6;
+  const MAT_POOL = {
+    day: ['herb', 'berry', 'mushroom', 'sunflower', 'wood', 'meat', 'leather'],
+    night: ['moonflower', 'mushroom', 'jelly', 'meat', 'berry', 'leather', 'bat_wing'],
+  };
+  const ASK = {
+    day: [
+      (it, n) => `실은 부탁이 하나 있어요. ${it} ${n}개만 구해 주실 수 있을까요? 동생 생일이라서요.`,
+      (it, n) => `다음 원정 전에 ${it} ${n}개가 꼭 필요해요. 사장님 솜씨라면 믿을 수 있거든요.`,
+      (it, n) => `우리 할머니가 예전부터 이 가게 ${G.josa(it, '을/를')} 좋아하셨대요. ${n}개 부탁드려도 될까요?`,
+    ],
+    night: [
+      (it, n) => `저기… 부탁 좀 해도 되나? ${it} ${n}개. 우리 동네 꼬맹이들이 기다리거든.`,
+      (it, n) => `${it} ${n}개만 구해 줘. 다른 데선 우릴 손님으로 안 받아 줘서 말이야.`,
+      (it, n) => `달이 차기 전에 ${it} ${n}개가 필요해. 너라면 해 줄 것 같아서.`,
+    ],
+  };
+  const THANKS = {
+    day: ['정말 고마워요! 역시 단골 하길 잘했어요.', '와, 딱 이거예요! 이건 수고비예요.', '덕분에 살았어요. 다음에 또 올게요!'],
+    night: ['…고마워. 이 은혜는 잊지 않아.', '역시 너야. 동네에 소문 좀 내 둘게.', '크흠, 받아. 인간 동전이지만 괜찮지?'],
+  };
+  const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+  function makeFavor(c) {
+    const S = G.state, f = c.faction === 'night' ? 'night' : 'day';
+    const made = Object.keys(S.crafted || {}).filter((id) => { const it = G.D.items[id]; return it && S.crafted[id] > 0 && c.type.likes.includes(it.cat) && it.value <= 70 + G.rep.rank() * 45; });
+    let id, n;
+    if (made.length && Math.random() < 0.55) { id = pickOne(made); n = G.D.items[id].value > 60 ? 1 : 2; }
+    else {
+      const pool = MAT_POOL[f].filter((k) => G.D.items[k] && (k !== 'bat_wing' || S.deepest.mine > 0));
+      id = pickOne(pool); n = Math.max(2, Math.min(8, Math.round(40 / G.D.items[id].value)));
+    }
+    const reward = Math.round(G.D.items[id].value * n * 1.6) + 10;
+    return { id, n, due: S.day + FAVOR_DAYS, reward };
+  }
+  function haveFor(req) { return G.inv.count(req.id); }
+  function favorTalk(c) {
+    const S = G.state, r = c.regular, f = c.faction === 'night' ? 'night' : 'day';
+    c.favorTalked = true;
+    if (r.req) {
+      const it = G.D.items[r.req.id], have = haveFor(r.req), ok = have >= r.req.n;
+      G.ui.choice(`${c.name}: "${it.name} ${r.req.n}개, 혹시 구하셨어요?" (가진 수: ${have})`, [
+        { label: ok ? `건네준다 (+${r.req.reward}G)` : `아직 부족하다 (${have}/${r.req.n})`, disabled: !ok, fn: () => { deliverFavor(c); } },
+        { label: '조금만 더 기다려 주세요', fn: () => { say(c, 'think', 1.6); checkoutRest(c); } },
+      ]);
+      return true;
+    }
+    const cool = (r.nextAsk || 0) <= S.day;
+    if ((r.v || 1) < 2 || !cool || Math.random() > 0.4) return false;
+    const req = makeFavor(c), it = G.D.items[req.id];
+    G.ui.choice(`${c.name}: "${pickOne(ASK[f])(it.name, req.n)}" (보수 ${req.reward}G · ${FAVOR_DAYS}일 안에)`, [
+      { label: '맡겨 주세요!', fn: () => { r.req = req; r.nextAsk = S.day + 1; say(c, 'heart', 1.6); G.ui.toast(`단골 부탁: ${r.n} — ${it.name} ${req.n}개 (${req.due}일까지, 일지 Q)`, 'quest'); checkoutRest(c); } },
+      { label: '이번엔 어려워요', fn: () => { r.nextAsk = S.day + 2; say(c, 'meh', 1.4); checkoutRest(c); } },
+    ]);
+    return true;
+  }
+  function deliverFavor(c) {
+    const S = G.state, r = c.regular, req = r.req, f = c.faction === 'night' ? 'night' : 'day';
+    // hand over the lowest-quality copies first
+    const stock = G.inv.list((x) => x.id === req.id).sort((a, b) => a.q - b.q);
+    let need = req.n;
+    for (const st of stock) while (need > 0 && (S.inv[st.key] || 0) > 0) { G.inv.takeKey(st.key); need--; }
+    S.gold += req.reward; S.stats.earned += req.reward; S.today.earned += req.reward;
+    S.stats.favors = (S.stats.favors || 0) + 1; r.done = (r.done || 0) + 1;
+    G.rep.add(c.faction, 2);
+    r.req = null; r.nextAsk = S.day + 2;
+    G.audio.sfx('levelup');
+    G.ent.floatNum(c.x, c.y - 30, `+${req.reward}G`, '#ffe060');
+    // every third favor: a keepsake from their side of the world
+    if (r.done % 3 === 0) { const gift = f === 'night' ? pickOne(['shadow', 'moonflower', 'wisp_ember']) : pickOne(['crystal', 'sunflower', 'gold']); if (G.D.items[gift]) { G.inv.add(gift, 1, 1); G.ui.toast(`${r.n}의 감사 선물: ${G.D.items[gift].name}`, 'good'); } }
+    G.ui.choice(`${c.name}: "${pickOne(THANKS[f])}"`, [{ label: '또 오세요!', fn: () => { say(c, 'heart', 2); checkoutRest(c); } }]);
+    G.bus.emit('favorDone', r);
+  }
+  // called each morning: favors past their day quietly lapse
+  function expireFavors() {
+    const S = G.state;
+    for (const r of regulars()) if (r.req && r.req.due < S.day) { G.ui.toast(`${r.n}의 부탁(${G.D.items[r.req.id] ? G.D.items[r.req.id].name : '?'}) 기한이 지났다…`, 'warn'); r.req = null; r.nextAsk = S.day + 1; }
   }
 
   function finishSale(c, price, rx, id, bonusRep = 0) {
@@ -439,5 +524,5 @@ G.shop = (function () {
     G.bus.emit('sale', { id, price, faction: c.faction });
   }
 
-  return { regulars, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
+  return { regulars, expireFavors, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
 })();

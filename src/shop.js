@@ -158,7 +158,7 @@ G.shop = (function () {
       const wishPool = Object.values(G.D.items).filter((it) => it.cat !== 'mat' && it.cat !== 'quest' && type.likes.includes(it.cat) && tasteOf(it, s.faction) >= 0.9);
       if (wishPool.length) { c.wish = wishPool[Math.floor(Math.random() * wishPool.length)].id; }
     }
-    if (c.wish || (c.regular && c.regular.req)) goToQueue(c);
+    if (c.wish || (c.regular && (c.regular.req || G.regTales.next(c.regular) >= 0))) goToQueue(c);
     else chooseShelf(c);
     s.customers.push(c); G.world.actors.push(c);
     if (S.upgrades.bell) G.audio.sfx('bell');
@@ -360,6 +360,12 @@ G.shop = (function () {
     const c = front();
     if (!c) return false;
     if (c.named) { G.ui.npcDialog(c.named, () => { leave(c, 'happy'); }); return true; }
+    // a regular close enough to the shop tells the next chapter of their story first
+    if (c.regular && !c.storyTalked && G.regTales.next(c.regular) >= 0) {
+      c.storyTalked = true;
+      G.regTales.play(c, () => { if (!(c.regular.req && favorTalk(c))) checkoutRest(c); });
+      return true;
+    }
     if (c.regular && !c.favorTalked && favorTalk(c)) return true;
     return checkoutRest(c);
   }

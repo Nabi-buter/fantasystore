@@ -590,7 +590,7 @@ G.ui = (function () {
     }).join('');
     const qp = openPanel('quest', '일지', `<div class="quest"><div><h3>메인 목표</h3><p class="mainq">${esc(G.story.objective())}</p><h3>진행 중인 의뢰</h3>${act}</div><div><h3>인연</h3><div class="npcs">${npcs}</div>
       <h3>상점</h3><p>등급: <b>${G.D.ranks[G.rep.rank()].name}</b></p><p><span class="sun">☀ 낮의 명성 ${Math.floor(S.rep.day)}</span> · <span class="moon">☾ 밤의 명성 ${Math.floor(S.rep.night)}</span></p><p class="small">오늘의 소식: ${esc(G.D.trends[S.trend].text)}</p>${G.D.events[S.event] ? `<p class="small">${G.D.events[S.event].icon} 오늘의 행사: <b>${esc(G.D.events[S.event].name)}</b> — ${esc(G.D.events[S.event].desc)}</p>` : ''}
-      <h3>도감</h3><p>발견 <b>${G.dex.progress().got}</b> / ${G.dex.progress().total} <button class="btn small" data-dexopen>도감 열기 (Y)</button></p><h3>단골 손님</h3><p>${(S.regulars || []).length ? S.regulars.map((r) => `${r.f === 'day' ? '☀' : '☾'} ${esc(r.n)}${r.fav && G.D.items[r.fav] ? ` <small style="color:var(--dim)">(${esc(G.D.items[r.fav].name)})</small>` : ''}${r.req && G.D.items[r.req.id] ? ` <b style="color:var(--edge)">— 부탁: ${esc(G.D.items[r.req.id].name)} ×${r.req.n} (${r.req.due}일까지, ${r.req.reward}G)</b>` : ''}`).join(' · ') : '<small style="color:var(--dim)">아직 없다. 손님을 기쁘게 하면 단골이 생긴다.</small>'}</p><h3>업적</h3><p>달성 <b>${G.ach.progress().got}</b> / ${G.ach.progress().total} <button class="btn small" data-achopen>업적 보기</button></p></div></div>`, { cls: 'wide' });
+      <h3>도감</h3><p>발견 <b>${G.dex.progress().got}</b> / ${G.dex.progress().total} <button class="btn small" data-dexopen>도감 열기 (Y)</button></p><h3>단골 손님</h3><p>${(S.regulars || []).length ? S.regulars.map((r) => `${r.f === 'day' ? '☀' : '☾'} ${esc(r.n)} <small style="color:#ff9ac0">${G.regTales.hearts(r)}</small>${r.fav && G.D.items[r.fav] ? ` <small style="color:var(--dim)">(${esc(G.D.items[r.fav].name)})</small>` : ''}${r.req && G.D.items[r.req.id] ? ` <b style="color:var(--edge)">— 부탁: ${esc(G.D.items[r.req.id].name)} ×${r.req.n} (${r.req.due}일까지, ${r.req.reward}G)</b>` : ''}`).join(' · ') : '<small style="color:var(--dim)">아직 없다. 손님을 기쁘게 하면 단골이 생긴다.</small>'}</p><h3>업적</h3><p>달성 <b>${G.ach.progress().got}</b> / ${G.ach.progress().total} <button class="btn small" data-achopen>업적 보기</button></p></div></div>`, { cls: 'wide' });
     const db = qp.querySelector('[data-dexopen]'); if (db) db.onclick = () => G.dex.open();
     const ab = qp.querySelector('[data-achopen]'); if (ab) ab.onclick = () => G.ach.open();
   }
@@ -756,7 +756,7 @@ G.ui = (function () {
     toasts.innerHTML = ''; hint(null);
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.8 · 마우스/키보드/게임패드/터치</div>`);
+      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v1.9 · 마우스/키보드/게임패드/터치</div>`);
     root.appendChild(o);
     overlayBusy++;
     const leave = () => { o.remove(); overlayBusy--; };

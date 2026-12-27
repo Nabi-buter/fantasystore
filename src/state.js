@@ -120,7 +120,7 @@ G.cleanName = function (v) {
     // regulars: a short list of plain records
     if (!Array.isArray(s.regulars)) s.regulars = [];
     s.regulars = s.regulars.filter((r) => isObj(r) && (r.f === 'day' || r.f === 'night') && typeof r.t === 'string' && (D.customerTypes[r.f] || []).some((t) => t.id === r.t)).slice(0, 10)
-      .map((r) => ({ seed: int(r.seed, 0, 2e9), f: r.f, t: r.t, n: G.cleanName(r.n), v: int(r.v, 1, 9999), fav: typeof r.fav === 'string' && D.items[r.fav] ? r.fav : null, done: int(r.done, 0, 9999), nextAsk: int(r.nextAsk, 0, 99999),
+      .map((r) => ({ seed: int(r.seed, 0, 2e9), f: r.f, t: r.t, n: G.cleanName(r.n), v: int(r.v, 1, 9999), fav: typeof r.fav === 'string' && D.items[r.fav] ? r.fav : null, done: int(r.done, 0, 9999), nextAsk: int(r.nextAsk, 0, 99999), story: int(r.story, 0, 3),
         req: isObj(r.req) && typeof r.req.id === 'string' && D.items[r.req.id] ? { id: r.req.id, n: int(r.req.n, 1, 20), due: int(r.req.due, 1, 99999), reward: Math.min(int(r.req.reward, 1, 5000), Math.round(D.items[r.req.id].value * int(r.req.n, 1, 20) * 1.6) + 10) } : null }));
     // achievements: only known ids, day numbers
     if (!isObj(s.ach)) s.ach = {};

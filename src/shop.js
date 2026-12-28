@@ -41,6 +41,7 @@ G.shop = (function () {
     let v = it.value * tasteOf(it, faction) * G.QMULT[q] * trendMult(it, faction) * eventMult(it, faction);
     if (ctype && ctype.likes.includes(it.cat)) v *= 1.12;
     if (it.cat === 'food' && G.state.upgrades.fireplace) v *= 1.1;
+    if ((it.cat === 'luxury' || it.cat === 'magic') && G.state.upgrades.vitrine) v *= 1.1;
     v *= G.decor.priceMult(faction);
     return v;
   }
@@ -235,7 +236,7 @@ G.shop = (function () {
     const maxC = 3 + Math.min(4, rank) + (S.upgrades.sign ? 1 : 0);
     const active = s.customers.filter((c) => !c.named).length;
     if (s.spawnT <= 0) {
-      const rate = (1 + rank * 0.18 + (S.upgrades.sign ? 0.2 : 0) + (S.upgrades.bell ? 0.1 : 0) - (S.weather === 'rain' ? 0.25 : 0)) * eventRate(s.faction) * G.decor.rateMult(s.faction);
+      const rate = (1 + rank * 0.18 + (S.upgrades.sign ? 0.2 : 0) + (S.upgrades.bell ? 0.1 : 0) - (S.weather === 'rain' ? 0.25 : 0)) * eventRate(s.faction) * G.decor.rateMult(s.faction) * (s.faction === 'twilight' && S.upgrades.tw_sign ? 1.3 : 1);
       s.spawnT = (5 + Math.random() * 5) / rate;
       if (active < maxC && (displayedSlots().length > 0 || Math.random() < 0.3)) spawnCustomer();
     }

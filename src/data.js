@@ -116,15 +116,19 @@ G.D.upgrades = [
   { id: 'sign', name: '반짝이는 간판', desc: '멀리서도 눈에 띈다. 손님 +20%', need: { wood: 6, gold: 1 }, gold: 400 },
   { id: 'chandelier', name: '수정 샹들리에', desc: '가게가 환해진다. 가격 관대함 +7%, 부유한 손님 증가', need: { crystal: 4, iron: 4 }, gold: 700 },
   { id: 'fireplace', name: '벽난로', desc: '따뜻한 가게. 음식 판매가 +10%, 명성 +10%', need: { stone: 20, iron: 3 }, gold: 300 },
+  // late-game investments: real effects, real prices
+  { id: 'cauldron2', name: '달빛 가마솥', desc: '불이 고르게 붙는 가마솥과 손에 익은 작업대. 제작에 걸리는 시간 −40%', need: { moonflower: 4, crystal: 3, iron: 4 }, gold: 900, flag: 'ruins_open', flagName: '균열 유적 개방 후' },
+  { id: 'vitrine', name: '수정 진열장', desc: '유리 안에 담으면 귀해 보인다. 사치품·마법 물건의 손님 평가 +10%', need: { crystal: 6, iron: 4, gold: 1 }, gold: 1600, req: 'chandelier' },
+  { id: 'tw_sign', name: '황혼의 간판', desc: '해와 달이 함께 그려진 간판. 황혼 시장 손님 +30%', need: { rift_shard: 3, gold: 3, oldwood: 4 }, gold: 2500, flag: 'ending_done', flagName: '엔딩 후' },
 ];
 
 // shop ranks by total reputation
 G.D.ranks = [
   { rep: 0, name: '허름한 잡화점' },
-  { rep: 25, name: '동네 상점' },
-  { rep: 70, name: '소문난 상점' },
-  { rep: 150, name: '명물 상점' },
-  { rep: 280, name: '전설의 황혼상점' },
+  { rep: 30, name: '동네 상점' },
+  { rep: 110, name: '소문난 상점' },
+  { rep: 260, name: '명물 상점' },
+  { rep: 500, name: '전설의 황혼상점' },
 ];
 
 // ---- palette helpers for procedural customers ----

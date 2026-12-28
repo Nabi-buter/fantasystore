@@ -424,10 +424,10 @@ G.ui = (function () {
       const S = G.state;
       const ups = G.D.upgrades.map((u) => {
         const owned = S.upgrades[u.id];
-        const locked = u.req && !S.upgrades[u.req];
+        const locked = (u.req && !S.upgrades[u.req]) || (u.flag && !S.flags[u.flag]);
         const ok = !owned && !locked && G.inv.has(u.need) && S.gold >= u.gold;
         const needs = Object.entries(u.need).map(([k, n]) => `<span class="need-s ${G.inv.count(k) >= n ? 'ok' : 'no'}">${icon(k)}${G.inv.count(k)}/${n}</span>`).join('');
-        return `<div class="up ${owned ? 'owned' : ''}"><div><b>${esc(u.name)}</b><p>${esc(u.desc)}</p><div class="needs-s">${needs}<span class="need-s ${S.gold >= u.gold ? 'ok' : 'no'}">${u.gold}G</span></div></div>
+        return `<div class="up ${owned ? 'owned' : ''}"><div><b>${esc(u.name)}</b><p>${esc(u.desc)}${locked && u.flag ? ` <small style="color:var(--dim)">(${esc(u.flagName || '')} 건설 가능)</small>` : ''}</p><div class="needs-s">${needs}<span class="need-s ${S.gold >= u.gold ? 'ok' : 'no'}">${u.gold}G</span></div></div>
           <button class="btn ${ok ? 'primary' : ''}" data-up="${u.id}" ${ok ? '' : 'disabled'}>${owned ? '완료' : locked ? '잠김' : '건설'}</button></div>`;
       }).join('');
       refreshPanel(p, `${tabs}<div class="ups">${ups}</div>`);
@@ -447,7 +447,7 @@ G.ui = (function () {
     const S = G.state;
     if (!G.inv.has(r.need)) return;
     G.inv.takeAll(r.need);
-    G.game.advanceTime(silent ? r.time * 0.6 : r.time);
+    G.game.advanceTime((silent ? r.time * 0.6 : r.time) * (S.upgrades.cauldron2 ? 0.6 : 1));
     if (r.tool) {
       S.tools[r.tool[0]] = r.tool[1];
       G.audio.sfx('levelup'); banner('도구 제작!', r.name);
@@ -756,7 +756,7 @@ G.ui = (function () {
     toasts.innerHTML = ''; hint(null);
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v2.0 · 마우스/키보드/게임패드/터치</div>`);
+      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v2.1 · 마우스/키보드/게임패드/터치</div>`);
     root.appendChild(o);
     overlayBusy++;
     const leave = () => { o.remove(); overlayBusy--; };

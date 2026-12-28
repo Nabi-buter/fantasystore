@@ -365,3 +365,8 @@ body.bigtext .panel { font-size: 13px; }
 .ac-card b { font-size: 12px; } .ac-card p { margin: 1px 0 0; font-size: 10px; color: var(--dim); } .ac-card small { font-size: 9px; color: var(--edge); }
 .ac-card.got { border-color: var(--edge); background: rgba(120, 90, 40, .25); }
 .ac-card.lock { opacity: .6; }
+
+/* early-game how-to line under the objective */
+.hud-quest .qtip { margin-top: 3px; padding-top: 3px; border-top: 1px dashed rgba(255, 224, 112, .35); font-size: 10px; color: #fff0c8; line-height: 1.45; }
+.hud-quest .qtip b { color: #ffe070; margin: 0; }
+body.bigtext .hud-quest .qtip { font-size: 12px; }

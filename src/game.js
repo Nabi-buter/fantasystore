@@ -229,7 +229,7 @@ G.game = (function () {
       S.time = 6 * 60;
       S.hp = S.maxHp;
       S.stam = late ? Math.round(S.maxStam * 0.6) : lateMin > 0 ? Math.round(S.maxStam * 0.85) : S.maxStam;
-      S.today = { earned: 0, sold: 0, rep: 0 };
+      S.today = { earned: 0, sold: 0, rep: 0, by: { day: {}, night: {} } };
       const r = U.rng(S.day * 7919);
       S.trend = r.int(0, G.D.trends.length - 1);
       S.weather = r() < 0.22 ? 'rain' : 'clear';
@@ -310,6 +310,8 @@ G.game = (function () {
       const d = U.dist(fx, fy, cx, cy);
       if (d < bd) { bd = d; best = o; }
     }
+    // a customer on the fence over a shelf can be talked to
+    if (m.type === 'shop' && G.shop.isOpen()) for (const c of G.shop.hesitating()) { const d = U.dist(fx, fy, c.x, c.y - 8); if (d < 24 && d < bd) { bd = d; best = { interact: 'pitch', label: `${c.name} 설득하기`, c }; } }
     if (!best && G.ext) { const f = G.ext.fishFocus(fx, fy); if (f) best = f; }
     if (G.world.moka) { const k = G.world.moka; const d = U.dist(fx, fy, k.x, k.y - 6); if (d < 18 && d < bd) best = { interact: 'moka', label: '모카' }; }
     return best;
@@ -331,6 +333,7 @@ G.game = (function () {
     }
     switch (o.interact) {
       case 'counter': return counterAction();
+      case 'pitch': return G.shop.pitch(o.c);
       case 'pedestal': return G.ui.openDisplay(o.idx);
       case 'bed': {
         const t = G.time.abs();
@@ -498,7 +501,7 @@ G.game = (function () {
     focus = paused || G.cutscene.active ? null : findFocus();
     G.ui.hint(focus ? `<b>E</b> ${focus.kind === 'node' ? G.maps.NODE[focus.type].name + ' 채집' : U.esc(focus.label || '')}` : null);
     hudT -= dt;
-    if (hudT <= 0) { hudT = 0.2; G.ui.updateHUD(); }
+    if (hudT <= 0) { hudT = 0.2; G.guide.update(0.2); G.ui.updateHUD(); }
     updateCamera(dt);
   }
   function onHour() {
@@ -612,6 +615,7 @@ G.game = (function () {
     ctx.globalAlpha = 1;
     // boss bar
     ctx.restore();
+    if (mode === 'play') G.guide.draw(ctx, cx, cy, W, H);
     drawWeather(m);
     const boss = Wd.enemies.find((e) => e.d.boss && e.alive && (e.d.ai !== 'toad' || e.state !== 'idle'));
     if (boss && mode === 'play') {
@@ -743,52 +747,108 @@ G.game = (function () {
     const p = G.world.player;
     if (p && U.dist(p.x, p.y, o.x, o.y) < 44) G.gfx.drawNum(ctx, d.price + 'G', o.x, o.y + 3, '#ffe060');
   }
+  const DV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  // swing progress: most of the arc happens before the blow lands (snappy),
+  // the rest settles; 0 → 1
+  function swingProg(p) {
+    const dur = p.atkDur || 0.3, k = Math.min(1, 1 - p.t / dur);
+    const h = Math.min(0.6, (p.tool === 'sword' ? 0.06 : 0.1) / dur);
+    return k < h ? 0.78 * Math.pow(k / h, 1.6) : 0.78 + 0.22 * easeOut(Math.min(1, (k - h) / Math.max(0.05, 0.55 - h)));
+  }
   function drawPlayer(p) {
     const S = G.state;
-    shadow(p.x, p.y, 10);
     if (!cache.pf) cache.pf = G.gfx.charFrames(G.D.playerSpec);
-    let f = 0;
+    let f = 0, ox = 0, oy = 0, rot = 0, sx = 1, sy = 1;
     if (p.state === 'idle' && p.moving) f = Math.floor(p.anim) % 4 === 0 ? 1 : Math.floor(p.anim) % 4 === 2 ? 2 : 0;
+    // roll: a real tumble (sideways) or a tucked squash (up/down), with afterimages
+    if (p.state === 'roll') {
+      const k = Math.min(1, 1 - p.t / 0.24), arc = Math.sin(k * Math.PI);
+      oy = -Math.round(arc * 4);
+      if (p.dir === 'left' || p.dir === 'right') { rot = (p.dir === 'right' ? 1 : -1) * k * Math.PI * 2; sy = 1 - arc * 0.18; }
+      else { sy = 1 - arc * 0.32; sx = 1 + arc * 0.14; f = [1, 0, 2, 0][Math.floor(k * 8) % 4]; }
+      p.trail = p.trail || [];
+      if (!p.trailT || time - p.trailT > 0.03) { p.trailT = time; p.trail.push({ x: p.x, y: p.y + oy, rot, sx, sy, f, t: time }); }
+    } else if (p.landT > 0) { const k = p.landT / 0.12; sy = 1 - 0.12 * k; sx = 1 + 0.1 * k; }
+    // attack: lean back, snap forward on the blow, settle
+    const swing = p.state === 'attack' && p.tool !== 'hand';
+    if (p.state === 'attack') {
+      const dur = p.atkDur || 0.3, k = Math.min(1, 1 - p.t / dur), h = Math.min(0.6, (p.tool === 'sword' ? 0.06 : 0.1) / dur);
+      const big = p.combo === 2 ? 1.6 : 1;
+      const l = k < h ? -1.5 * (k / h) : 2.6 * big * Math.pow(1 - Math.min(1, (k - h) / (1 - h)), 2);
+      ox = DV[p.dir][0] * l; oy += DV[p.dir][1] * l;
+      if (k >= h) f = 1;
+      if (k < h) { sy = 1 + 0.05; sx = 0.96; } else if (k < h + 0.15) { sx = 1.06; sy = 0.95; }
+    }
+    // afterimages
+    if (p.trail && p.trail.length) {
+      p.trail = p.trail.filter((g) => time - g.t < 0.16);
+      for (const g of p.trail) {
+        ctx.globalAlpha = 0.35 * (1 - (time - g.t) / 0.16);
+        blitBody(tintOf(cache.pf[p.dir][g.f], '#b8a8ff'), g.x, g.y, g.rot, g.sx, g.sy);
+      }
+      ctx.globalAlpha = 1;
+    }
+    shadow(p.x, p.y, p.state === 'roll' ? 8 : 10);
     const spr = cache.pf[p.dir][f];
     if (p.inv > 0 && p.state !== 'roll' && Math.floor(time * 20) % 2) ctx.globalAlpha = 0.4;
-    let ox = 0, oy = 0;
-    if (p.state === 'roll') { oy = -Math.round(Math.sin((1 - p.t / 0.22) * Math.PI) * 3); }
-    const swing = p.state === 'attack' && p.tool !== 'hand';
-    // tool behind when facing up
-    if (swing && p.dir === 'up') drawTool(p);
-    ctx.drawImage(spr, Math.round(p.x - 8 + ox), Math.round(p.y - 24 + oy));
-    if (p.flash > 0) { ctx.globalAlpha = 0.7; ctx.drawImage(G.gfx.tinted(spr, '#ff6060'), Math.round(p.x - 8), Math.round(p.y - 24 + oy)); }
+    if (swing && p.dir === 'up') drawTool(p, ox, oy);
+    blitBody(spr, p.x + ox, p.y + oy, rot, sx, sy);
+    if (p.flash > 0) { ctx.globalAlpha = 0.7; blitBody(tintOf(spr, '#ff6060'), p.x + ox, p.y + oy, rot, sx, sy); }
     ctx.globalAlpha = 1;
-    if (swing && p.dir !== 'up') drawTool(p);
+    if (swing && p.dir !== 'up') drawTool(p, ox, oy);
     // held light in darkness
-    if (G.world.map.dark || (G.time.isNightSide() && !G.world.map.indoor)) {
+    if (p.state !== 'roll' && (G.world.map.dark || (G.time.isNightSide() && !G.world.map.indoor))) {
       const lx = p.dir === 'left' ? p.x - 7 : p.x + 6, ly = p.y - 11;
       ctx.fillStyle = '#3a3440'; ctx.fillRect(lx - 1, ly - 1, 3, 4); ctx.fillStyle = G.world.map.type === 'ruins' && G.inv.count('purify_torch') ? '#e0a0ff' : '#ffe080'; ctx.fillRect(lx, ly, 1, 2);
     }
   }
-  function drawTool(p) {
+  // the body sprite, feet at (x, y), rotated/squashed around its middle
+  const tintCache = new Map();
+  function tintOf(spr, col) { const key = spr; let m = tintCache.get(key); if (!m) { m = {}; tintCache.set(key, m); } return m[col] || (m[col] = G.gfx.tinted(spr, col)); }
+  function blitBody(spr, x, y, rot, sx, sy) {
+    if (!rot && sx === 1 && sy === 1) { ctx.drawImage(spr, Math.round(x - 8), Math.round(y - 24)); return; }
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    if (rot) { ctx.translate(0, -11); ctx.rotate(rot); ctx.translate(0, 11); }
+    ctx.scale(sx, sy);
+    ctx.drawImage(spr, -8, -24);
+    ctx.restore();
+  }
+  function drawTool(p, ox = 0, oy = 0) {
     const S = G.state;
-    const prog = Math.min(1, (1 - p.t / (p.atkDur || 0.3)) * 1.35); // fast swing, then hold
+    const prog = swingProg(p);
+    const k = Math.min(1, 1 - p.t / (p.atkDur || 0.3));
     const base = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 }[p.dir];
-    const sgn = (p.dir === 'left' ? -1 : 1) * (p.combo % 2 ? -1 : 1); // combo swings alternate
-    const a = base - 1.2 * sgn + prog * 2.4 * sgn;
+    const isSword = p.tool === 'sword';
+    // swords sweep side to side (alternating on combos, wide on the finisher);
+    // axes and picks come down in an overhead chop
+    const sgn = (p.dir === 'left' ? -1 : 1) * (isSword && p.combo % 2 ? -1 : 1);
+    const span = isSword ? (p.combo === 2 ? 3.2 : 2.6) : 2.2;
+    const a0 = base - (span / 2) * sgn, a = a0 + prog * span * sgn;
     const tpl = p.tool === 'axe' ? ['axe', { m: ['#a8b0bc', '#a8b0bc', '#d8e0ec', '#f0c840'][S.tools.axe] }] : p.tool === 'pick' ? ['pick', { m: ['#a8b0bc', '#a8b0bc', '#d8e0ec', '#7ae8ff'][S.tools.pick] }] : S.tools.sword === 3 ? ['blade', { m: '#ffd0a0', a: '#f8a040', d: '#c070ff' }] : ['sword', { m: ['#c8d0dc', '#c8d0dc', '#e8f0ff'][S.tools.sword] || '#c8d0dc', c: '#ffffff' }];
     const ic = G.gfx.icon(tpl[0], tpl[1]);
-    const r = 9;
-    const hx = p.x + Math.cos(a) * r, hy = p.y - 10 + Math.sin(a) * r;
+    const cx = p.x + ox, cy = p.y - 10 + oy;
+    const r = isSword ? 9 + (p.combo === 2 ? 2 : 0) : 8;
+    // smear: a crescent of light behind the blade while it is moving fast
+    if (k < 0.5) {
+      const fade = 1 - k / 0.5, R = isSword ? (p.combo === 2 ? 19 : 16) : 13;
+      const col = isSword ? (S.tools.sword === 3 ? [255, 200, 140] : p.combo === 2 ? [255, 236, 170] : [255, 255, 255]) : [230, 220, 200];
+      const tail = Math.min(prog, isSword ? 0.75 : 0.45);
+      for (let s = 0; s <= 22; s++) {
+        const u = prog - (s / 22) * tail; if (u < 0) break;
+        const aa = a0 + u * span * sgn, w = 1 - s / 22;
+        ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(0.95 * w * fade).toFixed(3)})`;
+        for (let rr = R - (isSword ? 6 : 3) * w; rr <= R; rr += 1) ctx.fillRect(Math.round(cx + Math.cos(aa) * rr), Math.round(cy + Math.sin(aa) * rr), 2, 2);
+      }
+    }
+    const hx = cx + Math.cos(a) * r, hy = cy + Math.sin(a) * r;
     ctx.save();
+    if (k > 0.75) ctx.globalAlpha = Math.max(0, 1 - (k - 0.75) / 0.25);
     ctx.translate(Math.round(hx), Math.round(hy));
     ctx.rotate(a + Math.PI / 4);
     ctx.drawImage(ic, -9, -9);
     ctx.restore();
-    // swoosh
-    if (p.tool === 'sword' && prog > 0.2 && prog < 0.9) {
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      for (let k = 0; k < 8; k++) {
-        const aa = base - 1.2 * sgn + (prog * 2.4 - k * 0.12) * sgn;
-        ctx.fillRect(Math.round(p.x + Math.cos(aa) * 15), Math.round(p.y - 10 + Math.sin(aa) * 15), 2, 2);
-      }
-    }
   }
   // where the coming attack will land: a lane for dashes/leaps, a ring for slams
   function drawTellGround(e) {
@@ -821,6 +881,7 @@ G.game = (function () {
     let x, y;
     if (f.interact === 'moka') { x = G.world.moka.x; y = G.world.moka.y - 22; }
     else if (f.interact === 'counter') { x = G.world.player.x; y = f.y - 34; }
+    else if (f.interact === 'pitch') { x = f.c.x; y = f.c.y - 36; }
     else { x = f.x; y = f.y - (f.kind === 'node' ? 22 : f.flat ? 18 : (f.h || 16) + 2); }
     const b = Math.round(Math.sin(time * 6) * 1.5);
     ctx.fillStyle = '#1b1424'; ctx.fillRect(x - 3, y - 4 + b, 7, 4); ctx.fillRect(x - 2, y + b, 5, 1); ctx.fillRect(x - 1, y + 1 + b, 3, 1);
@@ -898,7 +959,7 @@ G.game = (function () {
   // ------------------------------------------------------------
   let last = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // never negative (clock jumps)
     last = now;
     try { update(dt); render(); } catch (e) { console.error(e); }
     G.input.endFrame();

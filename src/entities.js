@@ -88,12 +88,14 @@ G.ent = (function () {
     p.bufT = Math.max(0, (p.bufT || 0) - dt); if (p.bufT <= 0) p.buf = null;
     if (p.state === 'roll') {
       p.t -= dt;
-      const [dx, dy] = p.rollV;
-      move(p, dx * dt, dy * dt);
-      if (Math.random() < 0.5) G.world.particles.push({ x: p.x + (Math.random() - 0.5) * 6, y: p.y, vx: 0, vy: -10, life: 0.3, max: 0.3, col: '#c8b8a0', size: 1, grav: 0 });
-      if (p.t <= 0) p.state = 'idle';
+      const k = 1 - Math.max(0, p.t) / ROLL_T; // 0 → 1
+      const [dx, dy] = p.rollV, sp = 1.55 - 1.1 * k; // burst, then ease out (mean 1.0)
+      move(p, dx * sp * dt, dy * sp * dt);
+      if (Math.random() < 0.6) G.world.particles.push({ x: p.x + (Math.random() - 0.5) * 6, y: p.y, vx: -dx * 0.08, vy: -8, life: 0.3, max: 0.3, col: '#c8b8a0', size: 1, grav: 0 });
+      if (p.t <= 0) { p.state = 'idle'; p.landT = 0.12; burst(p.x, p.y, ['#d8c8a8', '#b8a888'], 5, { speed: 30, up: 4, grav: 30, life: 0.35 }); }
       return;
     }
+    p.landT = Math.max(0, (p.landT || 0) - dt);
     if (p.state === 'attack') {
       p.t -= dt;
       const dur = p.atkDur || 0.3;
@@ -121,12 +123,14 @@ G.ent = (function () {
     if (p.buf === 'action' && G.world.map.type !== 'shop') { p.buf = null; startAttack(p, ax, ay); }
   }
 
+  const ROLL_T = 0.24;
   function startRoll(p, ax, ay) {
     p.buf = null;
     const d = ax || ay ? [ax, ay] : DIRV[p.dir];
     if (ax || ay) { if (Math.abs(ax) > Math.abs(ay)) p.dir = ax < 0 ? 'left' : 'right'; else p.dir = ay < 0 ? 'up' : 'down'; }
     const len = Math.hypot(d[0], d[1]) || 1;
-    p.state = 'roll'; p.t = 0.22; p.inv = Math.max(p.inv, 0.28); p.rollCd = 0.4; p.combo = 0;
+    p.state = 'roll'; p.t = ROLL_T; p.inv = Math.max(p.inv, 0.28); p.rollCd = 0.4; p.combo = 0;
+    burst(p.x - d[0] / len * 4, p.y, ['#d8c8a8', '#b8a888'], 4, { speed: 25, up: 3, grav: 30, life: 0.3 });
     p.rollV = [(d[0] / len) * 175, (d[1] / len) * 175];
     p.kbx = p.kby = 0;
     G.audio.sfx('dodge');

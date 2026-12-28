@@ -131,7 +131,7 @@ G.ui = (function () {
     $('#h-rn').textContent = Math.floor(S.rep.night);
     $('#h-def').textContent = G.equip.def() ? `🛡 ${G.equip.def()}` : '';
     $('#h-rank').textContent = G.D.ranks[G.rep.rank()].name;
-    $('#h-quest').innerHTML = `<b>${questNew ? '새 목표' : '목표'}</b> ${esc(G.story.objective())}`;
+    $('#h-quest').innerHTML = `<b>${questNew ? '새 목표' : '목표'}</b> ${esc(G.story.objective())}${G.guide && G.guide.tipHTML ? `<div class="qtip">💡 ${G.guide.tipHTML}</div>` : ''}`;
     $('#h-loc').textContent = G.world && G.world.map ? G.world.map.name : '';
   }
   function hint(t) {
@@ -493,6 +493,17 @@ G.ui = (function () {
     box.onclick = () => minigame && minigame.stop();
   }
 
+  // today's market + set hints for the display panel
+  function marketNote(id, idx) {
+    const it = G.D.items[id]; if (!it) return '';
+    const bits = [];
+    for (const f of ['day', 'night']) { const n = G.shop.soldToday(id, f); if (n >= 2) { const m = G.shop.satMult(id, f); bits.push(`${f === 'day' ? '☀' : '☾'} 오늘 ${n}개 팔림${m < 1 ? ` · 시세 −${Math.round((1 - m) * 100)}%` : ' · 더 팔면 시세가 내려가요'}`); } }
+    const sets = G.shop.SETS.filter((s) => s.a === it.cat || s.b === it.cat).map((s) => `${s.name}(${G.D.catName[s.a]}+${G.D.catName[s.b]})`);
+    const now = G.shop.setsAt(idx);
+    if (now.length) bits.push(`<b style="color:#ffd890">✦ ${now.join(', ')} 진열 중 — 함께 팔리면 +5%</b>`);
+    else if (sets.length) bits.push(`옆 진열대에 두면 함께 팔리는 세트: ${sets.join(' / ')}`);
+    return bits.length ? `<div class="hint small">${bits.join('<br>')}</div>` : '';
+  }
   // ---------- display / pricing ----------
   function openDisplay(idx) {
     const S = G.state;
@@ -504,7 +515,7 @@ G.ui = (function () {
       if (d && !pick) {
         const { id, q } = G.inv.parse(d.key);
         refreshPanel(p, `<div class="disp"><div class="det-head">${icon(id, q)}<div><b>${esc(itemName(id, q))}</b><small>현재 가격 ${d.price}G</small></div></div>
-          ${priceEditor(id, q, d.price)}
+          ${priceEditor(id, q, d.price)}${marketNote(id, idx)}
           <div class="btns"><button class="btn primary" data-set>가격 변경</button><button class="btn" data-back>회수하기</button></div></div>`);
         price = d.price;
         bindPrice(p, id, q);
@@ -542,7 +553,7 @@ G.ui = (function () {
       const it = G.D.items[id];
       return `<div class="price"><button data-d="-10">-10</button><button data-d="-1">-1</button><b class="pv">${pr}G</b><button data-d="1">+1</button><button data-d="10">+10</button></div>
         <p class="small">기본가 ${Math.round(it.value * G.QMULT[q])}G ${q > 1 ? `(품질 ×${G.QMULT[q]})` : ''}</p>
-        <div class="hint">${ledgerLine(id, 'day')}<br>${ledgerLine(id, 'night')}</div>`;
+        <div class="hint">${ledgerLine(id, 'day')}<br>${ledgerLine(id, 'night')}</div>${marketNote(id, idx)}`;
     }
     function bindPrice(p) {
       p.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { price = Math.max(1, price + +b.dataset.d); p.querySelector('.pv').textContent = price + 'G'; G.audio.sfx('blip'); }));
@@ -737,7 +748,7 @@ G.ui = (function () {
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const fsHint = () => (isIOS() ? '아이폰은 Safari 공유 버튼 → 「홈 화면에 추가」로 열면 전체 화면으로 플레이할 수 있어요.' : '이 브라우저에서는 전체 화면을 쓸 수 없어요. 홈 화면에 추가해 보세요.');
   function settings() {
-    const p = openPanel('settings', '설정', `<div class="settings"><label>배경음악 <input type="range" min="0" max="1" step="0.05" value="${G.audio.vol.music}" data-v="music"></label><label>효과음 <input type="range" min="0" max="1" step="0.05" value="${G.audio.vol.sfx}" data-v="sfx"></label><label><input type="checkbox" data-full> 전체 화면</label><label><input type="checkbox" data-o="shake"> 화면 흔들림 · 타격 멈춤</label><label><input type="checkbox" data-o="aim"> 공격 자동 조준 (가까운 적 쪽으로)</label><label><input type="checkbox" data-o="tellSound"> 적 공격 예고음</label><label><input type="checkbox" data-o="bigText"> 큰 글씨</label></div>`);
+    const p = openPanel('settings', '설정', `<div class="settings"><label>배경음악 <input type="range" min="0" max="1" step="0.05" value="${G.audio.vol.music}" data-v="music"></label><label>효과음 <input type="range" min="0" max="1" step="0.05" value="${G.audio.vol.sfx}" data-v="sfx"></label><label><input type="checkbox" data-full> 전체 화면</label><label><input type="checkbox" data-o="shake"> 화면 흔들림 · 타격 멈춤</label><label><input type="checkbox" data-o="aim"> 공격 자동 조준 (가까운 적 쪽으로)</label><label><input type="checkbox" data-o="tellSound"> 적 공격 예고음</label><label><input type="checkbox" data-o="guide"> 목표 안내 화살표 · 조작 도움말</label><label><input type="checkbox" data-o="bigText"> 큰 글씨</label></div>`);
     p.querySelectorAll('[data-o]').forEach((c) => { c.checked = !!G.opts[c.dataset.o]; c.onchange = () => { G.opts[c.dataset.o] = c.checked; G.opts.save(); G.opts.apply(); }; });
     p.querySelectorAll('[data-v]').forEach((i) => (i.oninput = () => { G.audio.setVol(i.dataset.v, +i.value); if (i.dataset.v === 'sfx') G.audio.sfx('coin'); }));
     const f = p.querySelector('[data-full]'); f.checked = !!fsEl() || standalone();
@@ -756,7 +767,7 @@ G.ui = (function () {
     toasts.innerHTML = ''; hint(null);
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v2.1 · 마우스/키보드/게임패드/터치</div>`);
+      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v2.2 · 마우스/키보드/게임패드/터치</div>`);
     root.appendChild(o);
     overlayBusy++;
     const leave = () => { o.remove(); overlayBusy--; };

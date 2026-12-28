@@ -42,6 +42,7 @@ G.shop = (function () {
     if (ctype && ctype.likes.includes(it.cat)) v *= 1.12;
     if (it.cat === 'food' && G.state.upgrades.fireplace) v *= 1.1;
     if ((it.cat === 'luxury' || it.cat === 'magic') && G.state.upgrades.vitrine) v *= 1.1;
+    v *= satMult(id, faction);
     v *= G.decor.priceMult(faction);
     return v;
   }
@@ -68,6 +69,37 @@ G.shop = (function () {
     arr.sort((a, b) => a[0] - b[0]);
     while (arr.length > 6) arr.splice(arr.length > 6 && Math.random() < 0.5 ? 0 : arr.length - 1, 1);
   }
+
+  // ------------------------------------------------------------
+  //  today's market: the same thing sold over and over loses its shine,
+  //  so a varied shelf beats a wall of potions
+  // ------------------------------------------------------------
+  function soldToday(id, faction) {
+    const t = G.state.today; if (!t.by) t.by = { day: {}, night: {} };
+    return (t.by[faction === 'night' ? 'night' : 'day'] || {})[id] || 0;
+  }
+  function satMult(id, faction) { const n = soldToday(id, faction); return n <= 2 ? 1 : Math.max(0.7, 1 - 0.06 * (n - 2)); }
+  function noteSold(id, faction) { soldToday(id, faction); const b = G.state.today.by[faction === 'night' ? 'night' : 'day']; b[id] = (b[id] || 0) + 1; }
+  // set displays: complementary things on neighbouring shelves sell together
+  const SETS = [
+    { a: 'weapon', b: 'armor', name: '무장 세트' },
+    { a: 'potion', b: 'food', name: '여행 보급 세트' },
+    { a: 'luxury', b: 'goods', name: '선물 세트' },
+    { a: 'magic', b: 'potion', name: '마법사 세트' },
+  ];
+  function setOf(ca, cb) { return SETS.find((s) => (s.a === ca && s.b === cb) || (s.a === cb && s.b === ca)) || null; }
+  function neighbors(i) {
+    const P = SH().pedestals, n = G.world.map.pedestals ? G.world.map.pedestals.length : 4;
+    return [i - 1, i + 1].filter((j) => j >= 0 && j < n && P[j][1] === P[i][1] && Math.abs(P[j][0] - P[i][0]) === 2);
+  }
+  function catAt(i) { const d = G.state.displays[i]; return d && !d.reserved && G.D.items[G.inv.parse(d.key).id] ? G.D.items[G.inv.parse(d.key).id].cat : null; }
+  function partnerFor(i) {
+    const ca = catAt(i); if (!ca) return null;
+    for (const j of neighbors(i)) { const st = setOf(ca, catAt(j)); if (st) return { slot: j, set: st }; }
+    return null;
+  }
+  // for the display panel: which sets this shelf is part of right now
+  function setsAt(i) { const ca = catAt(i); return ca ? neighbors(i).map((j) => setOf(ca, catAt(j))).filter(Boolean).map((s) => s.name) : []; }
 
   // ------------------------------------------------------------
   //  session control
@@ -98,6 +130,8 @@ G.shop = (function () {
     G.bus.emit('shopClose', s);
   }
   function returnToShelf(c) {
+    const bd = c.carry && c.carry.bundle;
+    if (bd) { if (!G.state.displays[bd.slot]) G.state.displays[bd.slot] = { key: bd.key, price: bd.price }; else G.inv.add(bd.id, 1, bd.q); c.carry.bundle = null; }
     const d = G.state.displays[c.carry.slot];
     if (!d) { G.state.displays[c.carry.slot] = { key: c.carry.key, price: c.carry.price }; }
     else G.inv.add(G.inv.parse(c.carry.key).id, 1, G.inv.parse(c.carry.key).q);
@@ -287,9 +321,23 @@ G.shop = (function () {
         if (rx === 'heart' || rx === 'happy' || rx === 'meh') {
           say(c, rx === 'meh' ? 'meh' : rx, 2);
           G.audio.sfx(rx === 'heart' ? 'heart' : 'blip');
+          const pt = partnerFor(c.slot);
           c.carry = { slot: c.slot, key: disp.key, price: disp.price, react: rx, id, q };
           G.state.displays[c.slot] = null;
+          if (pt && Math.random() < 0.55) {
+            const e = G.state.displays[pt.slot], p2 = G.inv.parse(e.key);
+            const rx2 = react(e.price, p2.id, p2.q, c.faction, c.type);
+            if (rx2 === 'heart' || rx2 === 'happy' || rx2 === 'meh') {
+              c.carry.bundle = { slot: pt.slot, key: e.key, price: e.price, id: p2.id, q: p2.q, set: pt.set.name };
+              G.state.displays[pt.slot] = null;
+              setTimeout(() => G.ent.floatNum(c.x, c.y - 34, pt.set.name + '!', '#ffd890'), 300);
+            }
+          }
           goToQueue(c);
+        } else if (rx === 'meh-no' && !c.pitched && G.world.map.type === 'shop') {
+          // on the fence: the shopkeeper can walk over and talk them round
+          c.state = 'hesitate'; c.t = 5; c.pitched = true; say(c, 'unsure', 5);
+          c.hes = { slot: c.slot, key: disp.key, price: disp.price, id, q };
         } else {
           say(c, rx === 'angry' ? 'angry' : 'meh', 2);
           if (rx === 'angry') { G.audio.sfx('angry'); G.rep.add(c.faction, -0.4); s.rep -= 0.4; }
@@ -317,6 +365,11 @@ G.shop = (function () {
         break;
       case 'npcWait': break;
       case 'meet': walk(c, dt); break;
+      case 'hesitate':
+        c.t -= dt;
+        if (c.t <= 0) { c.hes = null; say(c, 'meh', 1.6); if (c.looks < 3 && Math.random() < 0.6) { c.t = 0.8; c.state = 'pause'; } else leave(c); }
+        break;
+      case 'pitch': break;
       case 'leave':
         if (walk(c, dt)) { remove(c); }
         break;
@@ -529,6 +582,17 @@ G.shop = (function () {
 
   function finishSale(c, price, rx, id, bonusRep = 0) {
     const s = session, S = G.state;
+    const bd = c.carry && c.carry.bundle;
+    if (bd) { // the matching piece from the next shelf, +5% for the set
+      const p2 = Math.round(bd.price * 1.05);
+      S.gold += p2; S.stats.earned += p2; S.stats.sold++; S.today.earned += p2; S.today.sold++; S.stats.sets = (S.stats.sets || 0) + 1;
+      if (s) { s.sold++; s.earned += p2; }
+      noteSold(bd.id, c.faction); ledgerNote(bd.id, bd.q, c.faction, bd.price, 'happy');
+      G.rep.add(c.faction, 0.6); if (s) s.rep += 0.6;
+      setTimeout(() => G.ent.floatNum(c.x, c.y - 40, `${bd.set} +${p2}G`, '#ffd890'), 250);
+      G.bus.emit('sale', { id: bd.id, price: p2, faction: c.faction });
+    }
+    noteSold(id, c.faction);
     S.gold += price; S.stats.earned += price; S.stats.sold++; S.today.earned += price; S.today.sold++;
     if (s) { s.sold++; s.earned += price; }
     const repGain = (rx === 'heart' ? 1.5 : rx === 'happy' ? 1 : 0.4) + bonusRep;
@@ -549,5 +613,32 @@ G.shop = (function () {
     G.bus.emit('sale', { id, price, faction: c.faction });
   }
 
-  return { regulars, expireFavors, spawnFor, resume, viewSpot, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
+  // ---------- talking a hesitant customer round (설득) ----------
+  function pitch(c) {
+    const S = G.state, h = c.hes;
+    if (!session || c.state !== 'hesitate' || !h) return;
+    const d = S.displays[h.slot];
+    if (!d || d.key !== h.key) { c.hes = null; chooseShelf(c); return; }
+    c.state = 'pitch';
+    const it = G.D.items[h.id];
+    const likes = c.type.likes.map((k) => G.D.catName[k]).join('·');
+    const done = (ok, price, label) => {
+      if (!ok) { say(c, 'meh', 2); G.audio.sfx('fail'); G.rep.add(c.faction, -0.2); G.ent.floatNum(c.x, c.y - 30, '…글쎄요', '#c8c0d0'); c.hes = null; leave(c); return; }
+      if (!S.displays[h.slot] || S.displays[h.slot].key !== h.key) { c.hes = null; chooseShelf(c); return; }
+      S.displays[h.slot] = null;
+      c.carry = { slot: h.slot, key: h.key, price, react: 'happy', id: h.id, q: h.q }; c.hes = null; c.haggled = true;
+      S.stats.pitches = (S.stats.pitches || 0) + 1;
+      G.audio.sfx('good'); say(c, 'happy', 2); G.ent.floatNum(c.x, c.y - 30, label, '#a0f0a0');
+      goToQueue(c);
+    };
+    G.ui.choice(`${c.name}: "${G.josa(it.name, '이/가')} ${h.price}G라… 고민되네요." (${c.type.name} · 좋아하는 것: ${likes} · 품질 ${'★'.repeat(h.q)})`, [
+      { label: '품질은 제가 보증해요', fn: () => done(h.q >= 2, h.price, '설득 성공!') },
+      { label: '손님 취향에 딱 맞는 물건이에요', fn: () => done(c.type.likes.includes(it.cat), h.price, '설득 성공!') },
+      { label: `조금 깎아 드릴게요 (${Math.round(h.price * 0.9)}G)`, fn: () => done(true, Math.round(h.price * 0.9), '좋아요!') },
+      { label: '천천히 둘러보세요', fn: () => { c.state = 'hesitate'; c.t = 0.01; } },
+    ]);
+  }
+  function hesitating() { return session ? session.customers.filter((c) => c.state === 'hesitate') : []; }
+
+  return { pitch, hesitating, satMult, soldToday, setsAt, SETS, regulars, expireFavors, spawnFor, resume, viewSpot, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
 })();

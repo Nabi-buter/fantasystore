@@ -74,7 +74,7 @@ G.shop = (function () {
   function isOpen() { return !!session; }
   function open(faction) {
     const S = G.state;
-    session = { faction, spawnT: 1.5, customers: [], queue: [], sold: 0, earned: 0, rep: 0, npcQueue: [], npcT: 6, served: 0 };
+    session = { faction, spawnT: 1.5, customers: [], queue: [], sold: 0, earned: 0, rep: 0, npcQueue: [], npcT: 6, served: 0, meetT: faction === 'twilight' ? 10 + Math.random() * 15 : -1 };
     S.shopOpen = faction;
     // decide named NPC visits
     const cands = G.story.npcVisitCandidates(faction);
@@ -139,7 +139,19 @@ G.shop = (function () {
       return;
     }
     // a regular (단골) drops by now and then: same face, same habits
-    const reg = pickRegular(s.faction);
+    makeCustomer(pickRegular(s.faction));
+  }
+  // a specific regular walks in (twilight meetings); null if already inside
+  function spawnFor(r) {
+    if (!session || session.customers.some((c) => c.regular === r)) return null;
+    const type = typeOf(r);
+    return type ? makeCustomer({ r, type }, true) : null;
+  }
+  function resume(c) {
+    if (c.regular && (c.regular.req || G.regTales.next(c.regular) >= 0)) goToQueue(c); else chooseShelf(c);
+  }
+  function makeCustomer(reg, hold) {
+    const s = session, S = G.state, d = SH().door;
     const type = reg ? reg.type : pickType(s.faction);
     const seed = reg ? reg.r.seed : (Math.random() * 1e9) | 0;
     const r = G.U.rng(seed);
@@ -158,10 +170,10 @@ G.shop = (function () {
       const wishPool = Object.values(G.D.items).filter((it) => it.cat !== 'mat' && it.cat !== 'quest' && type.likes.includes(it.cat) && tasteOf(it, s.faction) >= 0.9);
       if (wishPool.length) { c.wish = wishPool[Math.floor(Math.random() * wishPool.length)].id; }
     }
-    if (c.wish || (c.regular && (c.regular.req || G.regTales.next(c.regular) >= 0))) goToQueue(c);
-    else chooseShelf(c);
     s.customers.push(c); G.world.actors.push(c);
     if (S.upgrades.bell) G.audio.sfx('bell');
+    if (hold) { c.wish = null; return c; }
+    if (c.wish) goToQueue(c); else resume(c);
     if (G.decor.uneasy(c.faction)) say(c, 'meh', 1.6);
     else if (G.decor.stars(c.faction) >= 3 && Math.random() < 0.3) say(c, 'heart', 1.6);
   }
@@ -232,6 +244,11 @@ G.shop = (function () {
       s.npcT -= dt;
       if (s.npcT <= 0) { spawnNamed(s.npcQueue.shift()); s.npcT = 14 + Math.random() * 10; }
     }
+    // twilight market: a day regular and a night regular may walk in together
+    if (s.meetT > 0 && !G.ui.blocking()) {
+      s.meetT -= dt;
+      if (s.meetT <= 0) { const m = G.meet.pick(); if (m) G.meet.play(m); }
+    }
     for (const c of s.customers.slice()) updateCustomer(c, dt);
   }
 
@@ -298,6 +315,7 @@ G.shop = (function () {
         }
         break;
       case 'npcWait': break;
+      case 'meet': walk(c, dt); break;
       case 'leave':
         if (walk(c, dt)) { remove(c); }
         break;
@@ -530,5 +548,5 @@ G.shop = (function () {
     G.bus.emit('sale', { id, price, faction: c.faction });
   }
 
-  return { regulars, expireFavors, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
+  return { regulars, expireFavors, spawnFor, resume, viewSpot, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
 })();

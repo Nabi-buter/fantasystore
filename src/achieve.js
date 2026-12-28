@@ -38,6 +38,8 @@ G.ach = (function () {
     ['best_friend', '💞', '둘도 없는 사이', '누군가와 친밀도 10을 달성했다.', () => maxAff() >= 10],
     ['regulars_5', '☕', '늘 오던 그 손님', '단골 손님이 5명이 되었다.', (s) => (s.regulars || []).length >= 5],
     ['tales_3', '📜', '세 사람의 이야기', '단골 손님 세 명의 이야기를 끝까지 들었다.', (s) => (s.regulars || []).filter((r) => (r.story || 0) >= 3).length >= 3],
+    ['meet_3', '🌇', '황혼의 다리', '황혼 시장에서 낮과 밤의 단골이 만나는 장면을 세 번 보았다.', (s) => Object.keys(s.meets || {}).length >= 3],
+    ['meet_all', '🏮', '모두의 황혼', '황혼 시장의 특별한 만남 일곱 가지를 모두 보았다.', (s) => Object.keys(s.meets || {}).length >= 7, true],
     ['favor_10', '🤝', '믿음직한 사장님', '단골 손님의 부탁을 10번 들어주었다.', (s) => (s.stats.favors || 0) >= 10],
     ['toto_friend', '🦊', '오랜 친구의 친구', '떠돌이 행상인 토토와 친구가 되었다.', () => F('toto_friend')],
     ['day_30', '📅', '한 달의 장부', '30일째 아침을 맞았다.', (s) => s.day >= 30],
@@ -80,7 +82,7 @@ G.ach = (function () {
       later();
     });
     G.bus.on('crafted', (id, q) => { if (q === 3) S().flags.ach_perfect = true; later(); });
-    for (const ev of ['regularStory', 'favorDone', 'enemyKilled', 'fished', 'rankup', 'mapEnter', 'shopClose', 'inv', 'equip']) G.bus.on(ev, later);
+    for (const ev of ['twilightMeet', 'regularStory', 'favorDone', 'enemyKilled', 'fished', 'rankup', 'mapEnter', 'shopClose', 'inv', 'equip']) G.bus.on(ev, later);
     setInterval(() => check(false), 5000);
   }
 

@@ -25,6 +25,7 @@ G.decor = (function () {
     { id: 'aquarium', name: '늪 물고기 수조', style: 'both', amb: 5, slot: 'floor', need: { minnow: 2, crab: 1, crystal: 1 }, gold: 120, unlock: 'marsh_open', desc: '붕어와 진흙게가 사는 작은 늪. 아이들도 마족도 넋을 놓고 본다.', light: '#70c8ff' },
     { id: 'mira_art', name: '미라 할머니의 초상', style: 'both', amb: 6, slot: 'wall', need: { oldwood: 2, gold: 1 }, gold: 200, unlock: 'letters_done', desc: '낮과 밤 모두의 단골이었던 선대 주인. 손님들이 인사를 건넨다.' },
     { id: 'letters', name: '단골들의 편지 게시판', style: 'both', amb: 5, slot: 'wall', need: {}, gold: 0, gift: true, desc: '낮 손님과 밤 손님이 보낸 감사 편지가 빼곡히 꽂혀 있다. 하피 배달부가 매주 새 편지를 가져온다.' },
+    { id: 'garland', name: '황혼 시장 등불 줄', style: 'both', amb: 6, slot: 'wall', need: {}, gold: 0, gift: true, desc: '낮의 해바라기색과 밤의 보랏빛 등불이 번갈아 달린 줄. 단골 열네 명이 하나씩 달았다.' },
     { id: 'nyx_art', name: '닉스의 해바라기 그림', style: 'both', amb: 5, slot: 'wall', need: {}, gold: 0, gift: true, desc: '서툴지만 따뜻한 그림. 해바라기 옆에서 뱀파이어와 상점 주인이 손을 잡고 있다.' },
     { id: 'twilamp', name: '황혼 등롱 기둥', style: 'both', amb: 8, slot: 'floor', need: { wisp_ember: 2, iron: 2, star_shard: 1 }, gold: 250, unlock: 'raid_done', desc: '해와 달이 함께 새겨진 등롱. 황혼상점의 상징.', light: '#ffc890' },
   ];
@@ -87,6 +88,8 @@ G.decor = (function () {
         P('#f4f0e6', 2, 2, 6, 5); P('#ffe0a0', 9, 2, 5, 6); P('#d8c8f0', 15, 3, 5, 5); P('#f4f0e6', 3, 9, 5, 6); P('#c8e8d0', 9, 10, 6, 5); P('#ffd0e0', 16, 10, 4, 5);
         P('#c84a4a', 4, 2, 1, 1); P('#3a5aa8', 11, 2, 1, 1); P('#7a3a9a', 17, 3, 1, 1); P('#c84a4a', 5, 9, 1, 1); P('#f0c840', 12, 10, 1, 1); P('#7a3a9a', 17, 10, 1, 1);
         P('#8a7a6a', 3, 4, 4, 1); P('#8a7a6a', 10, 5, 3, 1); P('#8a7a6a', 16, 5, 3, 1); P('#8a7a6a', 4, 11, 3, 1); P('#8a7a6a', 10, 12, 4, 1); P('#ff6a8a', 17, 12, 2, 1); break;
+      case 'garland': start(24, 14); P('#5a3820', 0, 2, 24, 1); P('#5a3820', 2, 3, 20, 1);
+        for (let i = 0; i < 5; i++) { const x = 1 + i * 5, y = 4 + (i % 2); P('#3a2a20', x + 1, y - 1, 1, 1); P(i % 2 ? '#a070e0' : '#f0b040', x, y, 3, 5); P(i % 2 ? '#d0b0ff' : '#ffe090', x + 1, y + 1, 1, 2); P('#3a2a20', x, y + 5, 3, 1); } break;
       case 'mira_art': start(20, 22); P('#8a5a36', 1, 1, 18, 20); P('#c08a5a', 1, 1, 18, 1); P('#3a2a4a', 3, 3, 14, 16);
         P('#f0c840', 3, 3, 7, 16); P('#e8c0a0', 7, 6, 6, 5); P('#d8d8e0', 6, 4, 8, 3); P('#d8d8e0', 6, 6, 2, 4); P('#8a3a5a', 6, 11, 8, 8); P('#2a2430', 8, 8, 1, 1); P('#2a2430', 11, 8, 1, 1); break;
       default: start(12, 12); P('#ff00ff', 1, 1, 10, 10);

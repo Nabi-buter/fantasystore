@@ -111,7 +111,7 @@ G.shop = (function () {
     S.shopOpen = faction;
     // decide named NPC visits
     const cands = G.story.npcVisitCandidates(faction);
-    session.npcQueue = cands.slice(0, 2);
+    session.npcQueue = cands.slice(0, 3);
     G.audio.sfx('bell');
     G.ui.banner(faction === 'day' ? '낮 장사 시작!' : faction === 'night' ? '밤 장사 시작!' : '황혼 시장 개장!', faction === 'day' ? '용사와 사람들이 찾아옵니다' : faction === 'night' ? '마왕의 백성들이 찾아옵니다' : '낮과 밤의 손님이 함께 찾아옵니다');
     G.game.updateMusic();
@@ -202,7 +202,9 @@ G.shop = (function () {
     S.stats.customers++;
     // wish (special order) customers
     if (Math.random() < 0.14) {
-      const wishPool = Object.values(G.D.items).filter((it) => it.cat !== 'mat' && it.cat !== 'quest' && type.likes.includes(it.cat) && tasteOf(it, s.faction) >= 0.9);
+      // only ask for things this shop could actually make (a known recipe) or already has
+      const makeable = (id) => G.inv.count(id) > 0 || G.D.recipes.some((r) => r.out === id && (!r.unlock || G.state.flags[r.unlock]));
+      const wishPool = Object.entries(G.D.items).filter(([id, it]) => it.cat !== 'mat' && it.cat !== 'quest' && type.likes.includes(it.cat) && tasteOf(it, s.faction) >= 0.9 && makeable(id)).map(([id, it]) => Object.assign({ id }, it));
       if (wishPool.length) { c.wish = wishPool[Math.floor(Math.random() * wishPool.length)].id; }
     }
     s.customers.push(c); G.world.actors.push(c);
@@ -433,6 +435,10 @@ G.shop = (function () {
   function checkout() {
     const c = front();
     if (!c) return false;
+    // one conversation at a time: a second press (or a stray touch) while the customer
+    // is already being served must not start the same dialogue again
+    if (G.cutscene.active || G.ui.dialogOpen || (c.serving && performance.now() - c.serving < 800)) return true;
+    c.serving = performance.now();
     if (c.named) { G.ui.npcDialog(c.named, () => { leave(c, 'happy'); }); return true; }
     // a regular close enough to the shop tells the next chapter of their story first
     if (c.regular && !c.storyTalked && G.regTales.next(c.regular) >= 0) {
@@ -544,7 +550,7 @@ G.shop = (function () {
     c.favorTalked = true;
     if (r.req) {
       const it = G.D.items[r.req.id], have = haveFor(r.req), ok = have >= r.req.n;
-      G.ui.choice(`${c.name}: "${it.name} ${r.req.n}개, 혹시 구하셨어요?" (가진 수: ${have})`, [
+      G.ui.choice(`${G.josa(c.name, "이/가")} 부탁했던 ${it.name} ×${r.req.n}. 가진 수: ${have}`, [
         { label: ok ? `건네준다 (+${r.req.reward}G)` : `아직 부족하다 (${have}/${r.req.n})`, disabled: !ok, fn: () => { deliverFavor(c); } },
         { label: '조금만 더 기다려 주세요', fn: () => { say(c, 'think', 1.6); checkoutRest(c); } },
       ]);

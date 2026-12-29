@@ -83,7 +83,12 @@ G.story = (function () {
     { obj: '작업대에서 곡괭이를 만들어 북동쪽 광산을 열자 (나무 3, 돌 5)', check: () => S().tools.pick >= 1,
       done: () => { S().flags.mine_open = true; G.ui.banner('수정 광산 개방!', '갈림길 북동쪽'); } },
     { obj: '수정 광산 3층까지 내려가 보자', check: () => S().deepest.mine >= 3, done: () => {} },
-    { obj: '왕립 학자 엘린의 조사를 돕자 (낮 장사 때 찾아온다)', check: () => S().req.done.elin2, done: () => {} },
+    { obj: () => {
+        const A = S().req.active, D = S().req.done;
+        if (A.elin2) return `엘린에게 그림자 정수 3개를 가져다주자 (광산 4층부터 나오는 그림자 마물) ${G.inv.count('shadow')}/3`;
+        if (A.elin1) return `엘린에게 수정 3개를 가져다주자 (광산 수정 바위 · 철 곡괭이 필요) ${G.inv.count('crystal')}/3`;
+        return D.elin1 ? '엘린이 다음 조사를 부탁하러 올 거야 (낮 장사)' : '왕립 학자 엘린의 조사를 돕자 (낮 장사 때 찾아온다)';
+      }, check: () => S().req.done.elin2, done: () => {} },
     { obj: '정화의 횃불을 만들어 동쪽 「균열 유적」을 열자', check: () => G.inv.count('purify_torch') >= 1,
       done: () => { S().flags.ruins_open = true; G.ui.banner('균열 유적 개방!', '갈림길 동쪽'); } },
     { obj: '유적 5층의 그림자 기사를 쓰러뜨리고, 바르그의 편지를 브람에게 전하자', check: () => S().flags.boss1 && S().flags.letters_done,
@@ -93,7 +98,7 @@ G.story = (function () {
     { obj: '균열 유적 10층, 「균열의 심장」을 봉인하자', check: () => S().flags.boss2, done: () => {} },
     { obj: '자유롭게 상점을 키우자! 황혼 시장(18~20시)이 열렸다', check: () => false, done: () => {} },
   ];
-  function objective() { const st = STEPS[S().story.step]; return st ? st.obj : ''; }
+  function objective() { const st = STEPS[S().story.step]; return st ? (typeof st.obj === 'function' ? st.obj() : st.obj) : ''; }
   function checkSteps() {
     const st = STEPS[S().story.step];
     if (!st || G.cutscene.active) return;
@@ -137,10 +142,15 @@ G.story = (function () {
     for (const id in G.D.npcs) {
       const n = G.D.npcs[id];
       if (n.noVisit || (faction !== 'twilight' && n.faction !== faction)) continue;
+      // who comes first: someone expected today, then anyone whose order is ready (so a finished
+      // request never waits days), the one the main story is waiting on, then new requests
+      const ready = activeRequests(id).some(canDeliver) || (id === 'bram' && G.inv.count('letter_varg')) || (id === 'varg' && G.inv.count('letter_bram'));
+      const storyNeeds = id === 'elin' && S().story.step === 8;
       if (S().flags['visit_' + id]) out.push([0, id]);
       else if (!S().met[id]) continue;
-      else if (hasBusiness(id)) out.push([1, id]);
-      else if (Math.random() < 0.22) out.push([2, id]);
+      else if (ready || storyNeeds) out.push([1, id]);
+      else if (hasBusiness(id)) out.push([2, id]);
+      else if (Math.random() < 0.22) out.push([3, id]);
     }
     out.sort((a, b) => a[0] - b[0]);
     return out.map((o) => o[1]);

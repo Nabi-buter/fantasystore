@@ -512,5 +512,5 @@ G.ent = (function () {
     G.world.floaters = G.world.floaters.filter((f) => f.life > 0);
   }
 
-  return { isTelling, burst, floatNum, spawnDrop, rollDrops, move, makePlayer, updatePlayer, attackRect, facingNode, makeEnemy, updateEnemy, hurtbox, damageEnemy, playerHurt, updateProjectiles, updateDrops, updateParticles, overlap };
+  return { hitNode, isTelling, burst, floatNum, spawnDrop, rollDrops, move, makePlayer, updatePlayer, attackRect, facingNode, makeEnemy, updateEnemy, hurtbox, damageEnemy, playerHurt, updateProjectiles, updateDrops, updateParticles, overlap };
 })();

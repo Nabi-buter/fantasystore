@@ -622,6 +622,17 @@ G.ui = (function () {
   }
 
   // ---------- NPC dialogue (inside dialog box) ----------
+  // each named character answers in their own voice (Elin is polite, Bram and Varg are old-fashioned, …)
+  const VOICE = {
+    lea: { again: '또 할 얘기 있어?', accept: '고마워! 기다리고 있을게!', love: '이건...! 내가 제일 좋아하는 거야! 정말 고마워!', like: '오, 이거 좋아해. 고마워!', meh: '선물? 헤헤, 마음만은 고맙게 받을게.' },
+    bram: { again: '더 할 말이 있나?', accept: '고맙네. 기다리고 있겠네.', love: '허…! 내가 아끼는 것을 어찌 알았나. 고맙네.', like: '좋은 물건이군. 잘 받겠네.', meh: '…선물인가. 마음은 고맙게 받지.' },
+    elin: { again: '또 하실 말씀이 있으세요?', accept: '감사합니다! 기다리고 있을게요.', love: '어머, 이건…! 제가 정말 좋아하는 거예요! 감사해요!', like: '와, 좋아하는 거예요. 감사합니다!', meh: '저한테요? 마음만은 감사히 받을게요.' },
+    gor: { again: '또 할 얘기 있어? 으하하.', accept: '고마워! 기다리고 있을게, 으하하!', love: '우와아! 이거 내가 제일 좋아하는 거야! 고마워!', like: '오, 이거 좋아! 고마워!', meh: '선물? 으하하, 마음만은 듬뿍 받을게!' },
+    nyx: { again: '…또 할 얘기 있어?', accept: '…응. 기다릴게.', love: '…! 이거, 제일 좋아하는 거야. …고마워.', like: '…좋아. 고마워.', meh: '…선물? …고마워.' },
+    varg: { again: '더 할 말이 있나.', accept: '고맙다. 기다리겠다.', love: '…이건. 내가 가장 아끼는 것이군. 고맙다.', like: '좋은 것이군. 받아 두지.', meh: '…마음은 받겠다.' },
+    toto: { again: '또 볼일 있어? 헤헤.', accept: '고마워! 기다리고 있을게, 헤헤.', love: '우와, 이거 내가 제일 좋아하는 거! 장사꾼 마음을 아는구나!', like: '오, 좋은 물건이네. 고마워!', meh: '선물? 헤헤, 장사꾼은 마음도 장부에 적어 둔다고.' },
+  };
+  const voice = (id, k) => (VOICE[id] || VOICE.lea)[k];
   async function npcDialog(id, onClose) {
     const S = G.state, n = G.D.npcs[id];
     G.cutscene.active = true;
@@ -633,7 +644,7 @@ G.ui = (function () {
     for (;;) {
       if (await G.hearts.check(id)) { first = false; continue; }
       const tier = G.story.aff(id) >= 8 ? 2 : G.story.aff(id) >= 4 ? 1 : 0;
-      const greet = first ? n.talk[tier][Math.floor(Math.random() * n.talk[tier].length)] : '또 할 이야기가 있어?';
+      const greet = first ? n.talk[tier][Math.floor(Math.random() * n.talk[tier].length)] : voice(id, 'again');
       first = false;
       const avail = G.story.availableRequest(id);
       const deliverable = G.story.activeRequests(id).filter(G.story.canDeliver);
@@ -665,7 +676,7 @@ G.ui = (function () {
           const lv = n.gifts.love.includes(gid) ? 3 : n.gifts.like.includes(gid) ? 2 : 1;
           G.story.addAff(id, lv);
           G.audio.sfx('heart');
-          await G.ui.say(id, lv === 3 ? '이건...! 내가 제일 좋아하는 거야! 정말 고마워!' : lv === 2 ? '오, 이거 좋아해. 고마워!' : '...선물? 고마워. 마음만은 확실히 받았어.');
+          await G.ui.say(id, voice(id, lv === 3 ? 'love' : lv === 2 ? 'like' : 'meh'));
         }
       } else if (o.k === 'trade') {
         hideDialog();
@@ -677,7 +688,7 @@ G.ui = (function () {
       } else if (o.k === 'offer') {
         for (const t of o.r.offer) await G.ui.say(id, G.story.fmt(t));
         const ok = await new Promise((res) => choice(`의뢰: 「${o.r.title}」 ${o.r.special ? '' : '— ' + Object.entries(o.r.need).map(([k, v]) => `${G.D.items[k].name}×${v}`).join(', ')}${o.r.reward.gold ? ` · 보상 ${o.r.reward.gold}G` : ''}`, [{ label: '맡겨 주세요!', fn: () => res(true) }, { label: '조금 생각해 볼게요', fn: () => res(false) }], true));
-        if (ok) { G.story.accept(o.r); await G.ui.say(id, '고마워! 기다리고 있을게.'); }
+        if (ok) { G.story.accept(o.r); await G.ui.say(id, voice(id, 'accept')); }
       }
     }
     hideDialog();
@@ -774,7 +785,7 @@ G.ui = (function () {
     toasts.innerHTML = ''; hint(null);
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v2.3 · 마우스/키보드/게임패드/터치</div>`);
+      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v2.4 · 마우스/키보드/게임패드/터치</div>`);
     root.appendChild(o);
     overlayBusy++;
     const leave = () => { o.remove(); overlayBusy--; };

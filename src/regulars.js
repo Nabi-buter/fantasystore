@@ -87,6 +87,7 @@ G.regTales = (function () {
   function next(r) {
     const k = r.story || 0;
     if (k >= 3 || !T[r.t] || bond(r) < NEED[k]) return -1;
+    if (k > 0 && G.state.day - (r.storyDay || 0) < 2) return -1; // a story needs a couple of days to move on
     return k;
   }
   // play the next chapter at the counter; `then` continues the checkout
@@ -95,7 +96,7 @@ G.regTales = (function () {
     if (k < 0) return false;
     const S = G.state, lines = T[r.t][k];
     const fill = (s) => s.replace(/\{n\}/g, r.n).replace(/\{p\}/g, S.name);
-    r.story = k + 1;
+    r.story = k + 1; r.storyDay = S.day;
     G.audio.sfx('heart');
     for (const [who, text] of lines) await G.ui.say(who === 'c' ? c.name : who, fill(text));
     if (k < 2) {

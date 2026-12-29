@@ -16,9 +16,9 @@ G.hearts = (function () {
     lea: {
       5: async () => {
         await say('lea', '저기… 오늘은 물건 사러 온 거 아니야. 이거, 받아 줄래?');
-        await say('lea', '처음 왔을 때 외상으로 물약 줬잖아. 다들 「빈털터리 용사」라고 비웃었는데, 너만 안 웃었어.');
-        const c = await choose('레아가 꼬깃꼬깃한 동전 주머니를 내민다.', ['고마워, 잘 받을게.', '그건 네 여행 자금으로 써.']);
-        if (c === 0) { await say('lea', '헤헤. 이제 진짜 빚 없는 용사다!'); G.state.gold += 80; G.ui.toast('+80G', 'good'); }
+        await say('lea', '처음 만났을 때 다들 「빈털터리 용사」라고 비웃었는데, 너만 안 웃고 부탁을 들어 줬잖아.');
+        const c = await choose('레아가 작은 동전 주머니를 내민다. 「첫 토벌 보상」이라고 삐뚤빼뚤 적혀 있다.', ['고마워, 잘 받을게.', '그건 네 여행 자금으로 써.']);
+        if (c === 0) { await say('lea', '헤헤. 내 첫 보상은 꼭 너한테 제일 먼저 주고 싶었어!'); G.state.gold += 80; G.ui.toast('+80G', 'good'); }
         else { await say('lea', '…너 진짜 이상한 상인이야. 그럼 대신 이거라도! 숲에서 제일 예쁜 데서 땄어.'); give('berry', 6); give('herb', 4); }
       },
       8: async () => {
@@ -65,14 +65,14 @@ G.hearts = (function () {
     },
     gor: {
       5: async () => {
-        await say('gor', '짜잔! 약속한 호박이야! …라고 하고 싶었는데, 너무 커서 수레에 안 실리더라. 으하하!');
+        await say('gor', '짜잔! 우리 밭에서 제일 큰 호박이야! …라고 하고 싶었는데, 너무 커서 수레에 안 실리더라. 으하하!');
         await say('gor', '대신 우리 마을 밭에서 난 걸 골고루 가져왔어. 꼬맹이들이 직접 골랐다고.');
         give('meat', 3); give('mushroom', 4); give('berry', 4);
         await say('gor', '다음엔 너도 녹턴에 놀러 와. 우리 집 스튜는 미라 할머니 레시피야!');
       },
       8: async () => {
         await say('gor', '있잖아… 나 어제, 해 뜰 때까지 밭에 있었어. 처음으로 해 아래서 호박잎을 봤어.');
-        await say('gor', '눈이 따끔따끔했는데, 초록색이 그렇게 반짝이는 줄 몰랐어. 네 가게에서 산 햇빛가리개 망토 덕이야.');
+        await say('gor', '눈이 따끔따끔했는데, 초록색이 그렇게 반짝이는 줄 몰랐어. 밀짚모자를 푹 눌러쓰고 버텼지.');
         await say('gor', '그래서 말인데, 오크 농사꾼의 비법을 알려 줄게. 허리를 이렇게 쓰면 하루 종일 괭이질해도 안 지쳐!');
         await say('narr', '고르의 「오크식 허리 쓰는 법」을 배웠다.');
         stam(20);
@@ -137,8 +137,10 @@ G.hearts = (function () {
     const a = G.story.aff(id);
     for (const lv of [5, 8]) {
       const key = `heart${lv}_${id}`;
+      // friendships deepen over days, not in one long chat: two days between a person's scenes
+      if (lv === 8 && S.flags['heart5_' + id] && S.day - (S.flags['heartDay_' + id] || 0) < 2) continue;
       if (a >= lv && !S.flags[key] && sc[lv]) {
-        S.flags[key] = true;
+        S.flags[key] = true; S.flags['heartDay_' + id] = S.day;
         G.audio.sfx('heart');
         G.ui.banner(`♥ ${G.D.npcs[id].name}의 이야기`, lv === 5 ? '조금 가까워졌다' : '소중한 친구가 되었다');
         await new Promise((r) => setTimeout(r, 900));

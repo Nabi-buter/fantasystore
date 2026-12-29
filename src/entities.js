@@ -232,7 +232,7 @@ G.ent = (function () {
       if (src === G.world.player) { const a = Math.atan2(src.y - e.y, src.x - e.x); src.kbx = Math.cos(a) * 90; src.kby = Math.sin(a) * 90; }
       return;
     }
-    e.hp -= dmg; e.flash = 0.15; e.invuln = 0.1; // short, so a quick combo is never swallowed
+    e.hp -= dmg; e.flash = 0.15; e.invuln = 0.1; e.hitT = 0.18; // short, so a quick combo is never swallowed
     floatNum(e.x, e.y - e.d.h - 8, dmg, '#ffffff');
     G.audio.sfx('hit');
     const a = Math.atan2(e.y - src.y, e.x - src.x);
@@ -245,6 +245,8 @@ G.ent = (function () {
   }
   function killEnemy(e) {
     e.alive = false;
+    // leave a body that squashes flat and fades, instead of vanishing on the spot
+    if (!e.d.boss) (G.world.corpses = G.world.corpses || []).push({ x: e.x, y: e.y, sprite: e.d.sprite, pal: e.d.pal, dir: e.dir, t: 0.32, scale: e.scale || 1 });
     G.audio.sfx('enemyDie');
     const cols = { slime: ['#6cc84a', '#9ae070'], slime_blue: ['#4a9ae8', '#8ac8ff'], boar: ['#8a5a3a', '#c89a6a'], bat: ['#5a3a6a', '#8a6a9a'], golem: ['#8a8478', '#5ae0ff'], shade: ['#2a1a3e', '#6a3aa0', '#c070ff'], shade_knight: ['#2a1a3e', '#c070ff', '#ff4ae0'], rift_heart: ['#ff7af0', '#c040e0', '#ffffff'], crystal_crab: ['#4a8aa8', '#9af0ff'], shade_guard: ['#2a1a3e', '#6a3aa0', '#8a7aa8'] }[e.type] || ['#ffffff'];
     burst(e.x, e.y - e.d.h / 2, cols, e.d.boss ? 50 : 14, { speed: e.d.boss ? 110 : 60, life: e.d.boss ? 1.2 : 0.6 });
@@ -278,7 +280,10 @@ G.ent = (function () {
 
   function updateEnemy(e, dt) {
     const p = G.world.player;
-    e.flash = Math.max(0, e.flash - dt); e.invuln = Math.max(0, e.invuln - dt);
+    e.flash = Math.max(0, e.flash - dt); e.invuln = Math.max(0, e.invuln - dt); e.hitT = Math.max(0, (e.hitT || 0) - dt);
+    // landing squash: when an airborne enemy touches down
+    if ((e.z || 0) > 0.5) e.air = true; else if (e.air) { e.air = false; e.landT = 0.14; }
+    e.landT = Math.max(0, (e.landT || 0) - dt);
     e.anim += dt;
     if (Math.abs(e.kbx) + Math.abs(e.kby) > 2) { enemyMove(e, e.kbx, e.kby, dt); e.kbx *= 0.82; e.kby *= 0.82; }
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;

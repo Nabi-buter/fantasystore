@@ -152,7 +152,7 @@ G.game = (function () {
       return o;
     });
     Wd.enemies = m.enemies;
-    Wd.drops = []; Wd.particles = []; Wd.projectiles = []; Wd.floaters = [];
+    Wd.drops = []; Wd.particles = []; Wd.projectiles = []; Wd.floaters = []; Wd.corpses = [];
     Wd.actors = Wd.actors.filter((a) => a.customer && m.type === 'shop');
     if (!keepPlayer || !Wd.player) Wd.player = G.ent.makePlayer(x, y);
     else { Wd.player.x = x; Wd.player.y = y; }
@@ -273,7 +273,8 @@ G.game = (function () {
     G.audio.sfx('enemyDie');
     await G.cutscene.wait(0.6);
     await G.ui.fade(true, 1.2);
-    const lost = Math.floor(S.gold * 0.1);
+    // a dropped purse, not a tax: 10% of what's on hand, but never more than 300G late in the game
+    const lost = Math.min(300, Math.floor(S.gold * 0.1));
     S.gold -= lost;
     for (const e of G.world.enemies) if (e.d.boss) e.hp = e.maxHp;
     if (S.time < 20 * 60) S.time += 180; else S.time = Math.min(S.time + 120, 25 * 60 + 50);
@@ -371,7 +372,10 @@ G.game = (function () {
     const S = G.state;
     if (G.shop.isOpen()) {
       if (G.shop.checkout()) return;
-      G.ui.choice('기다리는 손님이 없다.', [{ label: '계속 영업한다', fn: () => {} }, { label: '영업을 종료한다', fn: () => G.shop.close() }]);
+      const rs = G.shop.restockPlan().length;
+      G.ui.choice('기다리는 손님이 없다.', [
+        ...(rs ? [{ label: `빈 진열대 다시 채우기 (${rs}칸)`, fn: () => G.shop.restock() }] : []),
+        { label: '계속 영업한다', fn: () => {} }, { label: '영업을 종료한다', fn: () => G.shop.close() }]);
       return;
     }
     const win = G.time.shopWindow();
@@ -382,7 +386,11 @@ G.game = (function () {
     }
     const filled = S.displays.slice(0, G.world.map.pedestals.length).filter(Boolean).length;
     const label = win === 'day' ? '☀ 낮 장사를 시작할까요?' : win === 'night' ? '☾ 밤 장사를 시작할까요?' : '✦ 황혼 시장을 열까요?';
-    G.ui.choice(`${label} (진열 ${filled}/${G.world.map.pedestals.length})${filled ? '' : ' — 진열대가 비어 있다!'}`, [{ label: '가게 문을 연다', fn: () => G.shop.open(win) }, { label: '아직 준비 중', fn: () => {} }]);
+    const rs = G.shop.restockPlan().length;
+    G.ui.choice(`${label} (진열 ${filled}/${G.world.map.pedestals.length})${filled || rs ? '' : ' — 진열대가 비어 있다!'}`, [
+      { label: '가게 문을 연다', fn: () => G.shop.open(win) },
+      ...(rs ? [{ label: `빈 진열대를 어제처럼 채우고 연다 (${rs}칸)`, fn: () => { G.shop.restock(); G.shop.open(win); } }] : []),
+      { label: '아직 준비 중', fn: () => {} }]);
   }
   const MOKA_TIPS = [
     '…쓰다듬어도 된다고는 안 했어. (골골골)',
@@ -479,6 +487,7 @@ G.game = (function () {
       G.ent.updatePlayer(Wd.player, edt); // dt 0 while frozen: inputs still get buffered
       if (!G.cutscene.active && edt) for (const e of Wd.enemies) if (e.alive) G.ent.updateEnemy(e, dt);
       Wd.enemies = Wd.map.enemies = Wd.enemies.filter((e) => e.alive);
+      if (Wd.corpses && Wd.corpses.length) { for (const c of Wd.corpses) c.t -= dt; Wd.corpses = Wd.corpses.filter((c) => c.t > 0); }
       // in a fight, notifications fade back so they never cover the action
       const fighting = Wd.enemies.some((e) => U.dist(e.x, e.y, Wd.player.x, Wd.player.y) < 130);
       if (fighting !== inFight) { inFight = fighting; document.body.classList.toggle('combat', fighting); }
@@ -597,6 +606,7 @@ G.game = (function () {
     if (Wd.player) list.push({ y: Wd.player.y, o: Wd.player, t: 'player' });
     if (Wd.moka) list.push({ y: Wd.moka.y, o: Wd.moka, t: 'moka' });
     list.sort((a, b) => a.y - b.y);
+    drawCorpses();
     for (const it of list) drawThing(it);
     // projectiles & particles
     for (const b of Wd.projectiles) { ctx.fillStyle = b.col; ctx.fillRect(Math.round(b.x - b.r), Math.round(b.y - b.r), b.r * 2, b.r * 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - 1), 1, 1); }
@@ -697,13 +707,16 @@ G.game = (function () {
         }
         let yy = e.y - spr.height + 1 - (e.z || 0) - (e.d.fly ? 8 + Math.sin(e.anim * 5) * 2 : 0);
         if (e.d.ai === 'blink') ctx.globalAlpha = e.state === 'fade' ? Math.max(0, e.t / 0.4) : e.state === 'appear' ? 1 - e.t / 0.35 : 0.92;
-        if ((e.state === 'wind') && Math.floor(time * 20) % 2) { yy -= 1; }
-        ctx.drawImage(spr, Math.round(e.x - spr.width / 2), Math.round(yy));
-        if (e.flash > 0) { ctx.globalAlpha = 0.8; ctx.drawImage(G.gfx.tinted(spr, '#ffffff'), Math.round(e.x - spr.width / 2), Math.round(yy)); }
+        // body language: breathe when idle, crouch before striking, stretch in the air,
+        // squash on landing, flinch away when hit
+        const m = enemyPose(e);
+        const feet = yy + spr.height - 1;
+        blitSprite(spr, e.x + m.ox, feet + m.oy, m.sx, m.sy, m.rot);
+        if (e.flash > 0) { ctx.globalAlpha = 0.8; blitSprite(tintOf(spr, '#ffffff'), e.x + m.ox, feet + m.oy, m.sx, m.sy, m.rot); }
         ctx.globalAlpha = 1;
         if (tell) {
           // red pulse over the body + a bouncing "!" — readable at a glance
-          if (Math.floor(time * 12) % 2) { ctx.globalAlpha = 0.45; ctx.drawImage(G.gfx.tinted(spr, '#ff3030'), Math.round(e.x - spr.width / 2), Math.round(yy)); ctx.globalAlpha = 1; }
+          if (Math.floor(time * 12) % 2) { ctx.globalAlpha = 0.45; blitSprite(tintOf(spr, '#ff3030'), e.x + m.ox, feet + m.oy, m.sx, m.sy, m.rot); ctx.globalAlpha = 1; }
           const bx = Math.round(e.x), by = Math.round(yy - 9 - Math.abs(Math.sin(time * 10)) * 2);
           ctx.fillStyle = '#1b1424'; ctx.fillRect(bx - 2, by - 1, 5, 9);
           ctx.fillStyle = '#ffd040'; ctx.fillRect(bx - 1, by, 3, 5); ctx.fillRect(bx - 1, by + 6, 3, 1);
@@ -770,6 +783,9 @@ G.game = (function () {
       p.trail = p.trail || [];
       if (!p.trailT || time - p.trailT > 0.03) { p.trailT = time; p.trail.push({ x: p.x, y: p.y + oy, rot, sx, sy, f, t: time }); }
     } else if (p.landT > 0) { const k = p.landT / 0.12; sy = 1 - 0.12 * k; sx = 1 + 0.1 * k; }
+    else if (p.state === 'idle' && !p.moving) { const b = Math.sin(time * 2.4) * 0.025; sy += b; sx -= b * 0.5; } // breathing
+    else if (p.state === 'idle' && p.moving && f !== 0) oy -= 1; // a little bounce in the step
+    if (p.flash > 0 && p.state !== 'roll') { const k = p.flash / 0.3; sx += 0.12 * k; sy -= 0.1 * k; rot += (p.kbx < 0 ? -1 : 1) * 0.15 * k; } // flinch
     // attack: lean back, snap forward on the blow, settle
     const swing = p.state === 'attack' && p.tool !== 'hand';
     if (p.state === 'attack') {
@@ -804,6 +820,38 @@ G.game = (function () {
     }
   }
   // the body sprite, feet at (x, y), rotated/squashed around its middle
+  // a sprite standing on (x, feetY), scaled from its feet and tilted around its middle
+  function blitSprite(spr, x, feetY, sx = 1, sy = 1, rot = 0) {
+    if (sx === 1 && sy === 1 && !rot) { ctx.drawImage(spr, Math.round(x - spr.width / 2), Math.round(feetY - spr.height + 1)); return; }
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(feetY + 1));
+    if (rot) { ctx.translate(0, -spr.height / 2); ctx.rotate(rot); ctx.translate(0, spr.height / 2); }
+    ctx.scale(sx, sy);
+    ctx.drawImage(spr, -spr.width / 2, -spr.height);
+    ctx.restore();
+  }
+  function enemyPose(e) {
+    let sx = 1, sy = 1, ox = 0, oy = 0, rot = 0;
+    const st = e.state, boss = e.d.boss;
+    if (!e.d.fly && (st === 'idle' || st === 'rest' || st === 'chase')) { const b = Math.sin(e.anim * (st === 'chase' ? 9 : 3)) * (st === 'chase' ? 0.05 : 0.03); sy += b; sx -= b * 0.6; }
+    if (e.telling || st === 'wind' || st === 'croak') { const k = 0.1 + 0.04 * Math.sin(time * 30); sy -= k; sx += k * 0.8; } // crouch, coiled
+    if ((e.z || 0) > 0.5) { sy += 0.12; sx -= 0.08; }            // stretched in the air
+    if (e.landT > 0) { const k = e.landT / 0.14 * 0.22; sy -= k; sx += k; }
+    if (st === 'dash' || st === 'lunge') { sx += 0.1; sy -= 0.06; rot = (e.dir === 'left' ? -1 : 1) * 0.12; }
+    if (e.hitT > 0) { const k = e.hitT / 0.18; sx += 0.16 * k; sy -= 0.14 * k; rot += (e.kbx < 0 ? -1 : 1) * 0.18 * k; ox = Math.sign(e.kbx || 0) * k; }
+    if (boss) { sx = 1 + (sx - 1) * 0.5; sy = 1 + (sy - 1) * 0.5; rot *= 0.5; }
+    return { sx, sy, ox, oy, rot };
+  }
+  function drawCorpses() {
+    const Wd = G.world; if (!Wd.corpses || !Wd.corpses.length) return;
+    for (const c of Wd.corpses) {
+      const fr = G.gfx.enemyFrames(c.sprite, c.pal), spr = (fr[c.dir] || fr.right)[0];
+      const k = 1 - c.t / 0.32; // 0 → 1
+      ctx.globalAlpha = Math.max(0, 1 - k * k);
+      blitSprite(k < 0.25 ? tintOf(spr, '#ffffff') : spr, c.x, c.y, 1 + k * 0.5, Math.max(0.1, 1 - k * 0.9), 0);
+    }
+    ctx.globalAlpha = 1;
+  }
   const tintCache = new Map();
   function tintOf(spr, col) { const key = spr; let m = tintCache.get(key); if (!m) { m = {}; tintCache.set(key, m); } return m[col] || (m[col] = G.gfx.tinted(spr, col)); }
   function blitBody(spr, x, y, rot, sx, sy) {

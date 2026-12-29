@@ -323,12 +323,14 @@ G.shop = (function () {
           G.audio.sfx(rx === 'heart' ? 'heart' : 'blip');
           const pt = partnerFor(c.slot);
           c.carry = { slot: c.slot, key: disp.key, price: disp.price, react: rx, id, q };
+          remember(c.slot, disp);
           G.state.displays[c.slot] = null;
           if (pt && Math.random() < 0.55) {
             const e = G.state.displays[pt.slot], p2 = G.inv.parse(e.key);
             const rx2 = react(e.price, p2.id, p2.q, c.faction, c.type);
             if (rx2 === 'heart' || rx2 === 'happy' || rx2 === 'meh') {
               c.carry.bundle = { slot: pt.slot, key: e.key, price: e.price, id: p2.id, q: p2.q, set: pt.set.name };
+              remember(pt.slot, e);
               G.state.displays[pt.slot] = null;
               setTimeout(() => G.ent.floatNum(c.x, c.y - 34, pt.set.name + '!', '#ffd890'), 300);
             }
@@ -625,6 +627,7 @@ G.shop = (function () {
     const done = (ok, price, label) => {
       if (!ok) { say(c, 'meh', 2); G.audio.sfx('fail'); G.rep.add(c.faction, -0.2); G.ent.floatNum(c.x, c.y - 30, '…글쎄요', '#c8c0d0'); c.hes = null; leave(c); return; }
       if (!S.displays[h.slot] || S.displays[h.slot].key !== h.key) { c.hes = null; chooseShelf(c); return; }
+      remember(h.slot, S.displays[h.slot]);
       S.displays[h.slot] = null;
       c.carry = { slot: h.slot, key: h.key, price, react: 'happy', id: h.id, q: h.q }; c.hes = null; c.haggled = true;
       S.stats.pitches = (S.stats.pitches || 0) + 1;
@@ -640,5 +643,36 @@ G.shop = (function () {
   }
   function hesitating() { return session ? session.customers.filter((c) => c.state === 'hesitate') : []; }
 
-  return { pitch, hesitating, satMult, soldToday, setsAt, SETS, regulars, expireFavors, spawnFor, resume, viewSpot, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
+  // ---- restocking: each shelf remembers what it last sold and at what price ----
+  function remember(slot, d) {
+    if (!d) return;
+    const S = G.state, { id, q } = G.inv.parse(d.key);
+    if (!Array.isArray(S.lastDisp)) S.lastDisp = new Array(8).fill(null);
+    S.lastDisp[slot] = { id, q, price: d.price };
+  }
+  // plan (without changing anything) which empty shelves can be refilled from the bag
+  function restockPlan() {
+    const S = G.state, m = G.world.map, n = m && m.pedestals ? m.pedestals.length : 0;
+    const left = {}; for (const k in S.inv) left[k] = S.inv[k];
+    const plan = [];
+    for (let i = 0; i < n; i++) {
+      const L = S.lastDisp && S.lastDisp[i];
+      if (S.displays[i] || !L) continue;
+      const keys = [L.q, 3, 2, 1].map((q) => (q > 1 ? L.id + '#' + q : L.id));
+      const key = keys.find((k) => left[k] > 0);
+      if (!key) continue;
+      left[key]--;
+      const q = G.inv.parse(key).q;
+      plan.push({ slot: i, key, price: Math.max(1, Math.round(L.price * G.QMULT[q] / G.QMULT[L.q])) });
+    }
+    return plan;
+  }
+  function restock() {
+    const S = G.state, plan = restockPlan();
+    for (const r of plan) { if (!(S.inv[r.key] > 0)) continue; G.inv.takeKey(r.key); S.displays[r.slot] = { key: r.key, price: r.price }; }
+    if (plan.length) { G.audio.sfx('coin'); G.ui.toast(`빈 진열대 ${plan.length}칸을 다시 채웠다.`, 'good'); }
+    return plan.length;
+  }
+
+  return { restockPlan, restock, pitch, hesitating, satMult, soldToday, setsAt, SETS, regulars, expireFavors, spawnFor, resume, viewSpot, isOpen, open, close, update, checkout, front, fairValue, suggestPrice, react, tasteOf, get session() { return session; }, say, makeActor, walk, remove };
 })();

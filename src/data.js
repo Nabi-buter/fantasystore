@@ -291,7 +291,7 @@ G.D.requests.push(
   { id: 'elin4', npc: 'elin', title: '늪의 푸른 불꽃', need: { wisp_ember: 3 }, reward: { gold: 280, aff: 3, rep: 5, unlock: 'r_lotus' }, minAff: 4, after: 'elin2', flag: 'marsh_open',
     offer: ['늪에 떠다니는 도깨비불, 사실 균열 이전부터 있던 오래된 정령이래요!', '불씨 3개만 구해 주시면 연구해 볼게요. 꺼지지 않는 불... 두근거려요!'],
     done: ['역시! 도깨비불은 낮과 밤의 경계에서만 태어나요. 이 갈림길처럼요.', '보답으로 고대 연꽃 영약의 제조법을 드릴게요. 학회 금서에서 찾았어요. 쉿!'] },
-  { id: 'nyx4', npc: 'nyx', title: '하늘에 띄우는 소원', need: { wish_lamp: 1 }, reward: { gold: 300, aff: 3, rep: 6 }, minAff: 6, after: 'nyx2', flag: 'r_wish',
+  { id: 'nyx4', npc: 'nyx', title: '하늘에 띄우는 소원', need: { wish_lamp: 1 }, reward: { gold: 400, aff: 3, rep: 6 }, minAff: 6, after: 'nyx2', flag: 'r_wish',
     offer: ['언니, 유성우 날에 떨어진 별로 등불을 만들 수 있대.', '하늘에 띄우면 소원이 이루어진대. ...나도 빌고 싶은 소원이 있어.'],
     done: ['고마워! 소원은... 비밀이야.', '...언니랑 레아랑, 계속 같이 놀 수 있게 해 달라고 빌 거야. 아, 말해 버렸다.'] },
   { id: 'varg4', npc: 'varg', title: '사냥단의 보양식', need: { eel_skewer: 2 }, reward: { gold: 300, aff: 2, rep: 6 }, minAff: 4, after: 'varg2', flag: 'r_eel',

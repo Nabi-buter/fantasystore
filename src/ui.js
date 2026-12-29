@@ -131,8 +131,15 @@ G.ui = (function () {
     $('#h-rn').textContent = Math.floor(S.rep.night);
     $('#h-def').textContent = G.equip.def() ? `🛡 ${G.equip.def()}` : '';
     $('#h-rank').textContent = G.D.ranks[G.rep.rank()].name;
-    $('#h-quest').innerHTML = `<b>${questNew ? '새 목표' : '목표'}</b> ${esc(G.story.objective())}${G.guide && G.guide.tipHTML ? `<div class="qtip">💡 ${G.guide.tipHTML}</div>` : ''}`;
+    $('#h-quest').innerHTML = `<b>${questNew ? '새 목표' : '목표'}</b> ${esc(G.story.objective())}${readyLine()}${G.guide && G.guide.tipHTML ? `<div class="qtip">💡 ${G.guide.tipHTML}</div>` : ''}`;
     $('#h-loc').textContent = G.world && G.world.map ? G.world.map.name : '';
+  }
+  // who can be handed their order right now — so a finished request is never forgotten in the bag
+  function readyLine() {
+    const S = G.state, who = [];
+    for (const id in G.D.npcs) if (S.met && S.met[id] && G.story.activeRequests(id).some(G.story.canDeliver)) who.push(G.D.npcs[id].name);
+    for (const r of S.regulars || []) if (r.req && G.inv.count(r.req.id) >= r.req.n) who.push(r.name);
+    return who.length ? `<div class="qready">📜 전달 준비 완료: ${esc(who.slice(0, 4).join(' · '))}${who.length > 4 ? ' 외' : ''}</div>` : '';
   }
   function hint(t) {
     if (!t) { hintEl.classList.add('hidden'); return; }
@@ -767,7 +774,7 @@ G.ui = (function () {
     toasts.innerHTML = ''; hint(null);
     const has = G.hasSave();
     const o = el('div', 'title-screen', `<div class="logo"><div class="l1">Fantasy Store</div><div class="l2">황 혼 상 점</div><div class="l3">낮에는 용사에게, 밤에는 마왕의 백성에게</div></div>
-      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v2.2 · 마우스/키보드/게임패드/터치</div>`);
+      <div class="t-menu">${has ? '<button class="btn primary" data-a="cont">이어하기</button>' : ''}<button class="btn ${has ? '' : 'primary'}" data-a="new">새로운 이야기</button><button class="btn" data-a="imp">세이브 가져오기</button><button class="btn" data-a="set">설정</button></div><div class="t-foot">v2.3 · 마우스/키보드/게임패드/터치</div>`);
     root.appendChild(o);
     overlayBusy++;
     const leave = () => { o.remove(); overlayBusy--; };

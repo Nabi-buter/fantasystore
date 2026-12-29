@@ -86,6 +86,13 @@ G.cleanName = function (v) {
       disp[i] = { key: d.key, price: int(d.price, 1, 9999999) };
     }
     s.displays = disp;
+    // what each shelf last sold, for one-click restocking
+    const last = new Array(8).fill(null);
+    if (Array.isArray(s.lastDisp)) for (let i = 0; i < 8; i++) {
+      const d = s.lastDisp[i];
+      if (isObj(d) && typeof d.id === 'string' && D.items[d.id] && D.items[d.id].cat !== 'quest') last[i] = { id: d.id, q: int(d.q, 1, 3), price: int(d.price, 1, 9999999) };
+    }
+    s.lastDisp = last;
     s.rep = { day: num(s.rep.day, 0, 1e7), night: num(s.rep.night, 0, 1e7) };
     s.story.step = int(s.story.step, 0, 14);
     s.deepest = { mine: int(s.deepest.mine, 0, 6), ruins: int(s.deepest.ruins, 0, 20) };

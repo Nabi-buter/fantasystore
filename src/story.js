@@ -71,6 +71,13 @@ G.story = (function () {
   // ------------------------------------------------------------
   //  Main quest steps
   // ------------------------------------------------------------
+  // what is still missing for a story item, and where it comes from
+  const WHERE = { moonflower: '밤의 숲', crystal: '광산 · 철 곡괭이', rift_shard: '균열 유적', gold: '광산 3층부터 · 철 곡괭이', wood: '숲', iron: '광산' };
+  function needLine(id) {
+    const r = G.D.recipeById[id]; if (!r) return '';
+    const miss = Object.entries(r.need).filter(([k, n]) => G.inv.count(k) < n && WHERE[k]).map(([k, n]) => `${G.D.items[k].name} ${G.inv.count(k)}/${n}(${WHERE[k]})`);
+    return miss.length ? ' — 부족: ' + miss.join(' · ') : ' — 재료 준비 완료!';
+  }
   const STEPS = [
     { obj: '서쪽 「경계의 숲」에서 약초 4개, 슬라임 젤리 2개를 모으자', check: () => G.inv.count('herb') >= 4 && G.inv.count('jelly') >= 2,
       done: () => G.ui.toast('재료가 모였다! 가게로 돌아가 가마솥에서 물약을 만들자.', 'good') },
@@ -89,12 +96,12 @@ G.story = (function () {
         if (A.elin1) return `엘린에게 수정 3개를 가져다주자 (광산 수정 바위 · 철 곡괭이 필요) ${G.inv.count('crystal')}/3`;
         return D.elin1 ? '엘린이 다음 조사를 부탁하러 올 거야 (낮 장사)' : '왕립 학자 엘린의 조사를 돕자 (낮 장사 때 찾아온다)';
       }, check: () => S().req.done.elin2, done: () => {} },
-    { obj: '정화의 횃불을 만들어 동쪽 「균열 유적」을 열자', check: () => G.inv.count('purify_torch') >= 1,
+    { obj: () => '정화의 횃불을 만들어 동쪽 「균열 유적」을 열자' + needLine('purify_torch'), check: () => G.inv.count('purify_torch') >= 1,
       done: () => { S().flags.ruins_open = true; G.ui.banner('균열 유적 개방!', '갈림길 동쪽'); } },
     { obj: '유적 5층의 그림자 기사를 쓰러뜨리고, 바르그의 편지를 브람에게 전하자', check: () => S().flags.boss1 && S().flags.letters_done,
-      done: () => { S().flags.raid_pending = true; } },
-    { obj: '오늘 밤(19시 이후) 갈림길로 가서 그림자의 습격을 막아내자!', check: () => S().flags.raid_done, done: () => {} },
-    { obj: '작업대에서 「황혼의 등불」을 만들자', check: () => G.inv.count('twilight_lantern') >= 1, done: () => G.ui.toast('균열 유적 10층으로! 균열의 심장을 봉인하자.', 'good') },
+      done: () => { S().flags.raid_pending = true; S().flags.raid_day = S().day + 1; } },
+    { obj: () => (S().day < (S().flags.raid_day || 0) ? '그림자 기사가 쓰러졌다. 오늘은 푹 쉬자… 균열이 심상치 않다' : '오늘 밤(19시 이후) 갈림길로 가서 그림자의 습격을 막아내자!'), check: () => S().flags.raid_done, done: () => {} },
+    { obj: () => '작업대에서 「황혼의 등불」을 만들자' + needLine('twilight_lantern'), check: () => G.inv.count('twilight_lantern') >= 1, done: () => G.ui.toast('균열 유적 10층으로! 균열의 심장을 봉인하자.', 'good') },
     { obj: '균열 유적 10층, 「균열의 심장」을 봉인하자', check: () => S().flags.boss2, done: () => {} },
     { obj: '자유롭게 상점을 키우자! 황혼 시장(18~20시)이 열렸다', check: () => false, done: () => {} },
   ];
@@ -316,7 +323,7 @@ G.story = (function () {
     }
     await G.ext.morning();
     await G.decor.morning();
-    if (st.flags.raid_pending && !st.flags.raid_warned) {
+    if (st.flags.raid_pending && !st.flags.raid_warned && !st.flags.raid_done) {
       st.flags.raid_warned = true;
       await G.cutscene.run(async (cs) => {
         await cs.say('moka', '{name}, 일어나. 공기가 이상해. 그림자 기사가 쓰러진 뒤로 균열이 몸부림치고 있어.');
@@ -332,19 +339,29 @@ G.story = (function () {
       const p = G.world.player; p.dir = 'up';
       cs.actor('nyx', Object.assign({}, G.D.npcs.nyx.spec, { cape: true, capeCol: '#5a4a9a', hat: 'hood', hatCol: '#5a4a9a' }), 300, 236, 'up');
       await cs.fade(false, 1);
-      await cs.say('nyx', '언니! 왔구나... 저기 봐. 하늘이 분홍색이 됐어.');
+      await cs.say('nyx', '{name}! 왔구나... 저기 봐. 하늘이 분홍색이 됐어.');
       await cs.say('', '산 너머로 해가 떠오른다. 햇빛가리개 망토 아래, 닉스의 붉은 눈이 반짝인다.');
       await cs.say('nyx', '...따뜻해. 이게 해구나. 책에서 본 것보다 훨씬... 훨씬 예뻐.');
-      await cs.say('nyx', '고마워, 언니. 나 오늘 이거 평생 기억할 거야.');
+      await cs.say('nyx', '고마워, {name}. 나 오늘 이거 평생 기억할 거야.');
       cs.actor('lea', G.D.npcs.lea.spec, 140, 240, 'right');
       await cs.moveTo('lea', 250, 240);
-      await cs.say('lea', '어? 아침 일찍부터 손님이야? 안녕! 난 레아야!');
-      cs.bubble('nyx', 'excl', 1.5);
-      await cs.say('nyx', '...아, 안녕.');
-      await cs.say('lea', '망토 예쁘다! 보라색 잘 어울려. 또 봐~!');
-      await cs.moveTo('lea', 140, 240);
-      await cs.say('nyx', '...인간이, 나한테 인사해 줬어.');
-      await cs.say('nyx', '이제 집에 갈게. 밤에 봐, 언니!');
+      if (S().flags.raid_done) {
+        // they already became friends on the night of the raid
+        await cs.say('lea', '닉스! 진짜 해 보러 나왔구나! 어때, 어때?');
+        cs.bubble('nyx', 'heart', 1.5);
+        await cs.say('nyx', '...눈부셔. 그래도 좋아.');
+        await cs.say('lea', '그 망토 덕분이지? 다음엔 같이 아침 시장 구경 가자! 또 봐~!');
+        await cs.moveTo('lea', 140, 240);
+        await cs.say('nyx', '...아침에도 친구가 있어. 이상하고, 좋다.');
+      } else {
+        await cs.say('lea', '어? 아침 일찍부터 손님이야? 안녕! 난 레아야!');
+        cs.bubble('nyx', 'excl', 1.5);
+        await cs.say('nyx', '...아, 안녕.');
+        await cs.say('lea', '망토 예쁘다! 보라색 잘 어울려. 또 봐~!');
+        await cs.moveTo('lea', 140, 240);
+        await cs.say('nyx', '...인간이, 나한테 인사해 줬어.');
+      }
+      await cs.say('nyx', '이제 집에 갈게. 밤에 봐, {name}!');
       cs.clearActors();
     });
     addAff('nyx', 2);
@@ -373,7 +390,7 @@ G.story = (function () {
   let raid = null;
   function raidTick(dt) {
     const st = S();
-    if (!st.flags.raid_pending || st.flags.raid_done) return;
+    if (!st.flags.raid_pending || st.flags.raid_done || st.day < (st.flags.raid_day || 0)) return;
     if (G.world.map.type !== 'crossroads' || G.time.abs() < 19 * 60 || G.cutscene.active) return;
     if (!raid) {
       raid = { wave: 0, killed: 0, total: 15, waves: [4, 5, 6], next: 0 };
@@ -431,7 +448,7 @@ G.story = (function () {
       cs.bubble('lea', 'excl');
       await cs.say('lea', '마, 마족...!? 다들 물러서! 내가 상대해 주겠어!');
       cs.bubble('nyx', 'excl');
-      await cs.say('nyx', '...언니!');
+      await cs.say('nyx', '...{name}!');
       await cs.say('gor', '워워, 워워! 싸우러 온 거 아니야! 우리도 그림자 때문에 달려온 거라고!');
       const c = await cs.choose('모두의 시선이 {name}에게 모인다.', ['모두 제 가게의 소중한 손님이에요.', '싸우지 마세요. 진짜 적은 그림자예요.']);
       if (c === 0) await cs.say('me', '여기 있는 모두가 제 가게의 소중한 손님이에요. 낮에도, 밤에도. 할머니도 그랬어요.');
@@ -445,9 +462,16 @@ G.story = (function () {
       await cs.say('varg', '흥. 녹슨 검이라더니. 아까 그림자 베는 솜씨, 아직 쓸 만하더군.');
       await cs.say('bram', '자네 송곳니도 여전하던걸. ...술은 내가 사지.');
       cs.face('lea', 'right'); cs.face('nyx', 'left');
-      await cs.say('lea', '...너, 혹시 그때 새벽에 만난 망토 쓴 애?');
-      await cs.say('nyx', '...응. 레아, 맞지?');
-      await cs.say('lea', '마족이었구나! 그럼... 친구 하자! 용사랑 뱀파이어가 친구면 멋있잖아!');
+      if (S().flags.nyx_dawn_done) {
+        await cs.say('lea', '...너, 혹시 그때 새벽에 만난 망토 쓴 애?');
+        await cs.say('nyx', '...응. 레아, 맞지?');
+        await cs.say('lea', '마족이었구나! 그럼... 친구 하자! 용사랑 뱀파이어가 친구면 멋있잖아!');
+      } else {
+        // they have never met: no dawn scene to remember
+        await cs.say('lea', '...너도 그림자랑 싸우러 온 거야? 그렇게 작은데?');
+        await cs.say('nyx', '...나도 이 가게 손님이야. 지키고 싶었어. 나 닉스.');
+        await cs.say('lea', '닉스! 난 레아! 그럼... 친구 하자! 용사랑 뱀파이어가 친구면 멋있잖아!');
+      }
       await cs.say('elin', '균열을 봉인할 방법이 있어요. 고대 기록에 따르면, 낮과 밤의 「맹세」를 함께 담은 등불이 필요해요.');
       await cs.say('bram', '맹세라면...');
       await cs.say('', '브람이 가슴에 단 낡은 문장을 떼어 내민다.');
@@ -517,12 +541,28 @@ G.story = (function () {
 
   // periodic checks
   let tAcc = 0;
+  // the shopkeeper toughens up as the adventures get harder (max HP 10 → 20 over the story)
+  const GROWTH = [
+    ['hp_mine3', () => S().deepest.mine >= 3, '광산 깊이 들어가 보니 몸이 단단해졌다'],
+    ['hp_mine6', () => S().deepest.mine >= 6, '광산 밑바닥까지 다녀왔다'],
+    ['hp_ruins', () => !!S().flags.ruins_open, '유적에 들어갈 각오가 섰다'],
+    ['hp_boss1', () => !!S().flags.boss1, '그림자 기사를 이겨 냈다'],
+    ['hp_raid', () => !!S().flags.raid_done, '갈림길을 지켜 냈다'],
+  ];
+  function growth() {
+    const st = S();
+    for (const [k, cond, why] of GROWTH) if (!st.flags[k] && cond()) {
+      st.flags[k] = true; st.maxHp = Math.min(99, st.maxHp + 2); st.hp = Math.min(st.maxHp, st.hp + 2);
+      G.ui.toast(`${why} — 최대 HP +2 (${st.maxHp})`, 'good');
+    }
+  }
   function tick(dt) {
     tAcc += dt;
     raidTick(dt);
     if (tAcc < 0.5) return;
     tAcc = 0;
     checkSteps();
+    growth();
     const st = S();
     if (!G.cutscene.active && st.story.step === 3 && !st.flags.night_talk && G.time.abs() >= 18 * 60 && (G.world.map.type === 'shop' || G.world.map.type === 'crossroads')) nightTalk();
   }

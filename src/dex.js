@@ -165,5 +165,19 @@ G.dex = (function () {
     return { got: g + h + f, total: GATHER.length + HUNT.length + FISH.length };
   }
 
-  return { init, open, gathered, progress, GATHER, HUNT, FISH };
+  // where can an item be found? derived from the same tables the dex shows
+  function where(id) {
+    const out = [];
+    for (const [type, place, when] of GATHER) {
+      const n = G.maps.NODE[type]; if (!n || !(n.drops || []).some((d) => d[0] === id && d[3] > 0)) continue;
+      out.push(`${n.name}(${place}${when === '밤에만' || when === '낮에만' ? ', ' + when : ''})`);
+    }
+    for (const [type, place, , , boss] of HUNT) {
+      const e = G.D.enemies[type]; if (!e || boss || !(e.drops || []).some((d) => d[0] === id && d[3] > 0)) continue;
+      out.push(`${e.name}(${place})`);
+    }
+    if (FISH.includes(id)) out.push('낚시');
+    return out.slice(0, 2).join(' · ');
+  }
+  return { init, open, gathered, progress, where, GATHER, HUNT, FISH };
 })();

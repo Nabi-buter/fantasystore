@@ -14,7 +14,7 @@ G.newState = function (name) {
     req: { active: {}, done: {} }, board: { day: [], night: [], refreshed: 0, done: 0 },
     ledger: {}, story: { step: 0 }, trend: 8, weather: 'clear',
     deepest: { mine: 0, ruins: 0 }, stats: { sold: 0, earned: 0, kills: 0, gathered: 0, crafted: 0, customers: 0 },
-    today: { earned: 0, sold: 0, rep: 0 }, visits: 0, crafted: {}, location: 'shop', pos: null, playTime: 0,
+    today: { earned: 0, sold: 0, rep: 0, by: { day: {}, night: {} } }, visits: 0, crafted: {}, location: 'shop', pos: null, playTime: 0,
   };
 };
 
@@ -97,7 +97,11 @@ G.cleanName = function (v) {
     s.story.step = int(s.story.step, 0, 14);
     s.deepest = { mine: int(s.deepest.mine, 0, 6), ruins: int(s.deepest.ruins, 0, 20) };
     for (const k in s.stats) s.stats[k] = num(s.stats[k], 0, 1e12);
-    for (const k in s.today) s.today[k] = num(s.today[k], -1e9, 1e12);
+    // today's per-item sale counts (market saturation) live in today.by; everything else is a number
+    const by = isObj(s.today.by) ? s.today.by : {};
+    for (const k in s.today) if (k !== 'by') s.today[k] = num(s.today[k], -1e9, 1e12);
+    s.today.by = { day: {}, night: {} };
+    for (const f of ['day', 'night']) if (isObj(by[f])) for (const id in by[f]) if (D.items[id]) s.today.by[f][id] = int(by[f][id], 0, 9999);
     for (const k in s.aff) s.aff[k] = num(s.aff[k], 0, 10);
     for (const k in s.crafted) s.crafted[k] = int(s.crafted[k], 0, 1e9);
     for (const k in s.flags) if (s.flags[k] !== null && typeof s.flags[k] === 'object') delete s.flags[k];

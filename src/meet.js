@@ -94,7 +94,7 @@ G.meet = (function () {
       }
     } else {
       G.rep.add('day', 0.5); G.rep.add('night', 0.5);
-      G.ui.toast(`${G.josa(m.a.n, '와/과')} ${G.josa(m.b.n, '이/가')} 인사를 나눴다.`, 'info');
+      G.ui.toast(`${G.josa(m.a.n, '과/와')} ${G.josa(m.b.n, '이/가')} 인사를 나눴다.`, 'info');
     }
     S.stats.meets = (S.stats.meets || 0) + 1;
     G.bus.emit('twilightMeet', m.pair ? m.pair.id : null);

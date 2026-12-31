@@ -80,15 +80,15 @@ G.hearts = (function () {
     },
     nyx: {
       5: async () => {
-        await say('nyx', '…언니. 해바라기는 왜 해만 쳐다봐?');
+        await say('nyx', '…{name}. 해바라기는 왜 해만 쳐다봐?');
         const c = await choose('닉스가 진지한 얼굴로 묻는다.', ['좋아하는 걸 보고 싶어서 아닐까?', '해가 있는 쪽이 따뜻하니까.']);
         if (c === 0) await say('nyx', '…그럼 나도 해바라기네. 나도 보고 싶은 게 있거든.');
         else await say('nyx', '…따뜻한 쪽. 그럼 난 이 가게 쪽을 쳐다볼래.');
-        await say('nyx', '이거, 우리 집 정원에서 피는 꽃. 낮에는 안 보여서 낮 사람들은 모른대. 언니한테만 줄게.');
+        await say('nyx', '이거, 우리 집 정원에서 피는 꽃. 낮에는 안 보여서 낮 사람들은 모른대. {name}한테만 줄게.');
         give('moonflower', 4);
       },
       8: async () => {
-        await say('nyx', '언니, 이거… 내가 그렸어. 웃지 마.');
+        await say('nyx', '{name}, 이거… 내가 그렸어. 웃지 마.');
         await say('narr', '서툴지만 정성스러운 해바라기 그림. 꽃 옆에 작은 뱀파이어와 상점 주인이 손을 잡고 있다.');
         await say('nyx', '가게에 걸어 줘. 그러면 나, 낮에도 여기 있는 거잖아.');
         await say('me', '…응. 제일 잘 보이는 데 둘게.');

@@ -75,7 +75,7 @@ G.shop = (function () {
   //  so a varied shelf beats a wall of potions
   // ------------------------------------------------------------
   function soldToday(id, faction) {
-    const t = G.state.today; if (!t.by) t.by = { day: {}, night: {} };
+    const t = G.state.today; if (!t.by || typeof t.by !== 'object') t.by = { day: {}, night: {} }; for (const f of ['day', 'night']) if (!t.by[f] || typeof t.by[f] !== 'object') t.by[f] = {};
     return (t.by[faction === 'night' ? 'night' : 'day'] || {})[id] || 0;
   }
   function satMult(id, faction) { const n = soldToday(id, faction); return n <= 2 ? 1 : Math.max(0.7, 1 - 0.06 * (n - 2)); }

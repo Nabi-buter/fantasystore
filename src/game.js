@@ -66,6 +66,9 @@ G.game = (function () {
     mode = 'title';
     document.body.classList.add('at-title'); // hides the touch controls behind the title menu
     G.shop.isOpen() && G.shop.close();
+    // leave nothing of the old game on top of the title (day summary, dialog, cutscene)
+    G.ui.closeAll(); G.ui.hideDialog(); G.cutscene.active = false; G.cutscene.clearActors && G.cutscene.clearActors();
+    G.ui.fade(false, 0.01);
     G.state = G.newState('');
     G.state.time = 17.5 * 60;
     Object.keys(cache).forEach((k) => delete cache[k]);
@@ -223,6 +226,7 @@ G.game = (function () {
       if (G.shop.isOpen()) G.shop.close();
       G.audio.sfx('sleep');
       await G.ui.fade(true, 1);
+      if (mode !== 'play' || G.state !== S) return; // went back to the title during the fade
       const today = Object.assign({ day: S.day }, S.today);
       S.day++;
       const lateMin = S.time - 24 * 60;

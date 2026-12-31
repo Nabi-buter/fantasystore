@@ -102,7 +102,7 @@ G.regTales = (function () {
     if (k < 2) {
       G.rep.add(c.faction, 1);
       G.ui.hideDialog();
-      G.ui.toast(`${G.josa(r.n, '와/과')}의 이야기 ${k + 1}/3 (일지 Q)`, 'good');
+      G.ui.toast(`${G.josa(r.n, '과/와')}의 이야기 ${k + 1}/3 (일지 Q)`, 'good');
     } else {
       const S = G.state, first = !S.flags.reg_letters;
       S.gold += 60; G.rep.add(c.faction, 3);
